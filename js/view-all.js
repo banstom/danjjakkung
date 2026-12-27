@@ -81,7 +81,8 @@
       // 11-21: 단짝 식탁 자리 → 교환 쪽지 (docs/question E1) · eat(쿠키) 기능 (docs/eat 12) · 단짝 영수증 — 2×2
       (m.question && root.RT && root.RT.viewQuestion ? root.RT.viewQuestion.entry(m.question) : '') +
       (m.eat && root.RT && root.RT.viewEat ? root.RT.viewEat.entry(m.eat) : '') +
-      (m.ledger && root.RT && root.RT.viewLedger ? root.RT.viewLedger.entryCard(m.ledger, true) : '') + '</div>';
+      (m.ledger && root.RT && root.RT.viewLedger ? root.RT.viewLedger.entryCard(m.ledger, true) : '') +
+      (m.gauge && root.RT && root.RT.viewGauge ? root.RT.viewGauge.entry(m.gauge) : '') + '</div>'; // 단짝 성장판 (docs/gauge) — 아래 가로 한 칸
     // 단짝 영수증 (docs/ledger L11) — 기능 그리드 아래 가로 꽉 찬 카드
     var set = '<h2 class="asec">설정</h2><div class="alist">' +
       // 예전 머리말처럼 쓸 수 없을 땐 줄을 숨긴다 (알림 모듈 · 테마 모듈이 없을 때)

@@ -1,0 +1,67 @@
+/* 단짝 성장판 (docs/gauge/spec.md) — 색은 tokens.css 토큰만 */
+.gg-entry.card { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; min-height: 0; gap: 4px; }
+.gg-who { margin-top: 10px; box-sizing: border-box; }
+.gg > .card { margin-top: 14px; }
+.gg > .field { margin-top: 14px; }
+.gg p { margin: 0; }
+.gg-goal { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 14px 4px 0; font-size: 15px; }
+.gg-lead { margin: 10px 4px 0 !important; font-size: 15px; line-height: 1.55; word-break: keep-all; }
+.gg-h { margin: 0; font-size: 16px; font-weight: 700; }
+.gg-main { margin-top: 18px; }
+.gg-empty { padding: 20px 16px; font-size: 15px; line-height: 1.55; color: var(--sub); word-break: keep-all; }
+.gg-chart { padding: 16px; }
+.gg-chart svg { display: block; width: 100%; height: auto; }
+.gg-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
+.gg-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; box-sizing: border-box; border: 2px solid var(--text); }
+.gg-legend i.is-a { background: var(--surface); }
+.gg-legend i.is-b { background: var(--strong); }
+.gg-line { fill: none; stroke-width: 3; }
+.gg-line.is-a { stroke: var(--sub); stroke-dasharray: 5 4; }
+.gg-line.is-b { stroke: var(--strong); }
+.gg-dot { stroke: var(--text); stroke-width: 2; }
+.gg-dot.is-a { fill: var(--surface); }
+.gg-dot.is-b { fill: var(--strong); }
+.gg-zero { stroke: var(--line); stroke-width: 2; fill: none; }
+.gg-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); }
+.gg-list { padding: 2px 16px; }
+.gg > .asec + .card { margin-top: 0; }
+.gg-row, .gg-sh, .gg-day { border-bottom: 1px solid var(--divider); }
+.gg-row:last-child, .gg-sh:last-child, .gg-day:last-child { border-bottom: 0; }
+.gg-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
+.gg-row__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.gg-row__nm, .gg-row__top { font-size: 15px; }
+.gg-row__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.gg-row__top small { font-size: 12px; color: var(--sub); }
+.gg-row__main { font-size: 18px; font-weight: 700; }
+.gg-row__ds { font-size: 13px; line-height: 1.45; color: var(--sub); word-break: keep-all; }
+.gg-chip { flex: none; min-height: 44px; padding: 0 10px; border: 0; border-radius: 12px; background: var(--raised); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.gg-chip.is-on { background: var(--tint); color: var(--tint-text); }
+.gg-day { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 6px 0; border-width: 0 0 1px; border-style: solid; border-color: var(--divider); background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.gg-day small { font-size: 12px; color: var(--sub); text-align: right; }
+.gg-more { flex: none; width: 100%; margin-top: 12px; }
+.gg-lab { margin: 18px 4px 8px !important; }
+.gg-picks { display: flex; flex-direction: column; gap: 12px; }
+.gg .gg-pick { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gg-pick b { display: block; font-size: 15px; }
+.gg-pick small { font-size: 12px; color: var(--sub); }
+.gg-check { flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--text); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+.gg-pick[aria-pressed="true"] .gg-check { background: var(--primary); color: var(--on-primary); }
+.gg-sec { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.gg-sec__h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gg-in { display: flex; align-items: center; gap: 10px; }
+.gg-in__tx { flex: 1; min-width: 0; font-size: 15px; }
+.gg-in__tx small { display: block; margin-top: 2px; font-size: 12px; color: var(--sub); }
+.gg-in .field__input { width: 96px; flex: none; text-align: right; }
+.gg-in__u { width: 32px; font-size: 14px; }
+.gg-note { font-size: 13px; line-height: 1.5; color: var(--sub); word-break: keep-all; }
+.gg > .gg-note { margin: 10px 4px 0; }
+.gg-note--c { text-align: center; }
+.gg-err { font-size: 13px; font-weight: 700; color: var(--warn); }
+.gg-sh { padding: 14px 0; display: flex; flex-direction: column; gap: 10px; }
+.gg-sh .seg { box-sizing: border-box; }
+.gg-tip { margin: 16px 0 0 !important; padding: 12px 14px; border-radius: 12px; background: var(--tint); color: var(--tint-text); font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.gg-del { align-self: center; min-height: 44px; margin-top: 12px; }
+.gg-confirm { padding: 16px; font-size: 15px; }
+.gg-two { display: flex; gap: 10px; margin-top: 14px; }
+.gg .gg-warn { color: var(--warn); }
+.gg-chip:focus-visible, .gg-day:focus-visible, .gg-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

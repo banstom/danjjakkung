@@ -110,7 +110,7 @@
 
   // 입력칸에서 글자를 치는 동안에는 다시 그리지 않는다 (폰 키보드가 닫히거나 한글 조합이 깨지지 않게)
   var composing = false, deferred = false, deferTimer = null;
-  var INPUT_IDS = ['q-text', 'q-qtext', 'ek-food', 'ek-place', 'ek-memo', 'ek-note', 'ek-place-q', 'ek-place-nm', 'lg-line', 'lg-what', 'lg-amount', 'lg-sh-me', 'lg-sh-partner', 'lg-cat-name', 'dl-text', 'dp-q', 'di-amt', 'dw-time', 'dfe-unit', 'dfe-g', 'dfe-kcal', 'dfe-carb', 'dfe-protein', 'dfe-fat', 'dq-0', 'dq-1', 'dq-2', 'dg-age', 'dg-height', 'dg-weight', 'dg-e-kcal', 'dg-e-protein', 'dg-e-fat', 'dg-e-carb', 'mp-date', 'mp-note', 'mp-q', 'mp-wnote', 'an-label', 'an-start', 'cat-name', 'rt-name', 'rt-start', 'rt-fmin', 'rt-cue', 'rt-at', 'au-email', 'au-pass', 'me-name', 'nt-remind', 'td-title', 'td-date', 'td-short', 'td-memo', 'fc-label', 'fc-endtime', 'fc-es', 'fc-ee', 'ev-title', 'ev-short', 'ev-date', 'ev-start', 'ev-end', 'ev-from', 'ev-until'];
+  var INPUT_IDS = ['gg-goal', 'gg-waist', 'gg-hip', 'gg-smm', 'gg-fat', 'gg-pbf', 'gg-wt', 'gg-made', 'gg-tries', 'q-text', 'q-qtext', 'ek-food', 'ek-place', 'ek-memo', 'ek-note', 'ek-place-q', 'ek-place-nm', 'lg-line', 'lg-what', 'lg-amount', 'lg-sh-me', 'lg-sh-partner', 'lg-cat-name', 'dl-text', 'dp-q', 'di-amt', 'dw-time', 'dfe-unit', 'dfe-g', 'dfe-kcal', 'dfe-carb', 'dfe-protein', 'dfe-fat', 'dq-0', 'dq-1', 'dq-2', 'dg-age', 'dg-height', 'dg-weight', 'dg-e-kcal', 'dg-e-protein', 'dg-e-fat', 'dg-e-carb', 'mp-date', 'mp-note', 'mp-q', 'mp-wnote', 'an-label', 'an-start', 'cat-name', 'rt-name', 'rt-start', 'rt-fmin', 'rt-cue', 'rt-at', 'au-email', 'au-pass', 'me-name', 'nt-remind', 'td-title', 'td-date', 'td-short', 'td-memo', 'fc-label', 'fc-endtime', 'fc-es', 'fc-ee', 'ev-title', 'ev-short', 'ev-date', 'ev-start', 'ev-end', 'ev-from', 'ev-until'];
   for (var iw = 0; iw < 7; iw++) INPUT_IDS.push('ev-ts-' + iw, 'ev-te-' + iw); // 요일마다 시간
   if (RT.yearqa) RT.yearqa.ALL.forEach(function (q) { INPUT_IDS.push('yq-a-' + q.id); }); // 연말 문답 답 칸
   for (var ix = 0; ix < 4; ix++) INPUT_IDS.push('ev-xs-' + ix, 'ev-xe-' + ix, 'ev-ms-' + ix, 'ev-me-' + ix); // 하루에 한 번 더 · 그날만 시간
@@ -204,7 +204,7 @@
     var onAll = state.status === 'ready' && state.tab === 'all';
     m.header.title = onAll ? '전체' : state.status === 'ready' && state.tab === 'focus' ? '집중' : '';
     m.header.back = state.status === 'ready' && state.tab === 'look' ? { title: '돌아보기', label: state.lookFrom === 'routine' ? '루틴으로 돌아가기' : '전체로 돌아가기' } : null; // FT1: 전체 탭 위에 쌓인 돌아보기 화면
-    m.header.hidden = onAll && (!!state.map || !!state.diet || !!state.ledger || !!(qc && qc.isOpen()) || !!(ec && ec.isOpen())); // 지도 화면은 자기 머리줄(뒤로 · 단짝 지도 · 찾기)
+    m.header.hidden = onAll && (!!state.map || !!state.diet || !!state.ledger || !!(qc && qc.isOpen()) || !!(ec && ec.isOpen()) || !!(gc && gc.isOpen())); // 지도 화면은 자기 머리줄(뒤로 · 단짝 지도 · 찾기)
     var onFocus = state.status === 'ready' && state.tab === 'focus' && !!fc;
     if (onFocus) m.header.hidden = true; // 집중 탭은 자기 머리말(⚙ 느슨 알약) — js/view-focus.js
     document.body.classList.toggle('fc-full', onFocus && fc.screenOpen()); // 집중 화면 = 전체 화면 (탭 줄 없음)
@@ -494,6 +494,7 @@
     if (act === 'yq-reveal') { var yv = btn.getAttribute('data-v'); if (state.recap.list === null) { state.recap.pending = yv; if (state.tab !== 'look') state.lookFrom = state.tab; state.tab = 'look'; state.review.mode = 'recap'; loadRecaps(); render(true); } else openRecap(yv); return; } // 연말 문답 펼쳐 보기 = 연말결산 덱 (문답 카드는 끝에)
     if (act.indexOf('yq-') === 0 && yc) { if (act === 'yq-open') { state.recap.open = null; state.recap.noteOpen = null; if (state.recap.list === null && !state.recap.loading) loadRecaps(); } if (yc.act(act, btn)) return; } // 연말 문답 (js/app-yearqa.js)
     if (act.indexOf('ek-') === 0 && ec && ec.act(act, btn)) return; // eat(쿠키) 기능 (js/app-eat.js)
+    if (act.indexOf('gg-') === 0 && gc && gc.act(act, btn)) return; // 단짝 성장판 (js/app-gauge.js)
     if (act === 'filter') { state.filter = btn.getAttribute('data-id'); state.page = 0; render(); }
     else if (act === 'page') { state.page = state.page + Number(btn.getAttribute('data-dir')); render(); }
     else if (act === 'this-month') { state.page = 0; render(); var cur = appEl.querySelector('.cell.is-today') || appEl.querySelector('[data-act="page"]:not([disabled])'); if (cur) cur.focus({ preventScroll: true }); }
@@ -818,6 +819,7 @@
   function setTab(t) {
     if (t === 'all' && state.tab === 'all' && qc && qc.isOpen()) { qc.close(); return; }
     if (t === 'all' && state.tab === 'all' && ec && ec.isOpen()) { ec.close(); return; }
+    if (t === 'all' && state.tab === 'all' && gc && gc.isOpen()) { gc.close(); return; }
     if (t === 'all' && state.tab === 'all' && state.diet) { closeDiet(); return; }
     if (t === 'all' && state.tab === 'all' && state.ledger) { closeLedger(); return; }
     if (t === 'all' && state.tab === 'all' && state.map) { closeMap(); return; } // 지도에서 「전체」를 누르면 「전체」로
@@ -826,6 +828,7 @@
     if (state.diet) stopDiet();
     if (qc && qc.isOpen()) qc.close(true);
     if (ec && ec.isOpen()) ec.close(true);
+    if (gc && gc.isOpen()) gc.close(true);
     state.ledger = null;
     if (t === 'look') { state.lookFrom = state.tab; if (state.tab === 'all') state.allScroll = root.scrollY || 0; } // 돌아보기 화면은 연 곳 위에 쌓인다 → 뒤로 = 연 곳
     state.tab = t; lsSet(LS_TAB, t === 'look' ? 'all' : t);
@@ -931,6 +934,8 @@
     if (state.status === 'ready' && qc) qc.tick();
     if (state.status === 'ready' && fc) { fc.tick(); autoCheckFocus(); }
     if (state.status === 'ready' && ec) ec.tick();
+    if (state.status === 'ready' && gc) gc.tick();
+    if (state.tab === 'all' && other && gc && gc.isOpen()) { out.tab = gc.screenHtml(); return out; }
     if (state.tab === 'all' && other && qc && qc.isOpen()) { out.tab = qc.screenHtml(); var qsh = qc.sheetHtml(); if (qsh && !(yc && yc.isOpen())) out.sheet = qsh; return out; }
     if (state.tab === 'all' && other && ec && ec.isOpen()) { out.tab = ec.screenHtml(); var esh = ec.sheetHtml(); if (esh && !(yc && yc.isOpen())) out.sheet = esh; return out; }
     if (state.tab === 'all' && other) out.tab = state.map ? RT.viewMap.screen(mapModel()) : state.diet ? RT.viewDiet.home(dietTableModel()) : state.ledger ? RT.viewLedger.screen(ledgerModel()) : RT.viewAll.tab(allModel());
@@ -2182,7 +2187,7 @@
   }
   /** 알림으로 연 지역 (v54): 「전체」 탭 → 단짝 지도 → 지도 데이터가 오면 그 지역 시트 */
   // ── 교환 쪽지 (docs/question) · eat(쿠키) 기능 (docs/eat) — 화면 상태는 각 모듈(js/app-question.js · js/app-eat.js)이 갖고, 여기선 이어 붙이기만 ──
-  var qc = null, ec = null, yc = null, fc = null; // fc = 집중 (js/app-focus.js)
+  var qc = null, ec = null, yc = null, gc = null, fc = null; // fc = 집중 (js/app-focus.js)
   function featureHost() {
     return {
       doneTodo: function (id) { var t = findTodo(id); if (t && !t.done) toggleTodo(id); return !!t; },
@@ -2195,6 +2200,7 @@
       nameOf: function (u) { return nameOf(u); },
       slotOf: function (u) { var sm = slotMap(); return sm[u] || (u === state.me ? 'me' : 'her'); },
       since: function () { return coupleStartKey(); },
+      todayKey: function () { return D.toKey(state.today); },
       focus: function (sels, inSheet) { focusAfter = sels; if (inSheet) focusInSheet = true; },
       kung: { ready: function () { var k = state.status === 'ready' ? model().kung : null; return !!(k && k.status === 'ready' && !state.kungOff); }, send: function () { sendKung(); } },
       user: function () { return state.userDoc || null; },
@@ -2221,6 +2227,7 @@
     if (RT.appQuestion && RT.viewQuestion && RT.question) qc = RT.appQuestion.create(featureHost());
     if (RT.appEat && RT.viewEat && RT.eat) ec = RT.appEat.create(featureHost());
     if (RT.appYearqa && RT.viewYearqa && RT.yearqa) yc = RT.appYearqa.create(featureHost());
+    if (RT.appGauge && RT.viewGauge && RT.gauge) gc = RT.appGauge.create(featureHost());
     if (RT.appFocus && RT.viewFocus && RT.focus) fc = RT.appFocus.create(featureHost());
   }
   function openPendingFeature() {
@@ -3623,6 +3630,7 @@
       map: allMapModel(),
       question: qc ? qc.entryModel() : null, // 교환 쪽지 입구 E1 (식탁 자리)
       eat: ec ? ec.entryModel() : null,      // eat(쿠키) 기능 입구
+      gauge: gc ? gc.entryModel() : null,    // 단짝 성장판 입구
       notify: RT.push && root.DANJJAKKUNG_PUSH_READY ? (RT.push.isOn() ? '켜짐' : '꺼짐') : '',
       theme: RT.themes ? RT.themes.byId(RT.themes.current()).ko : '',
       meName: state.me ? nameOf(state.me) : '',
@@ -4269,6 +4277,7 @@
     if (qc && /^q-/.test(id) && qc.input(id, ev.target.value)) return;
     if (yc && /^yq-/.test(id) && yc.input(id, ev.target.value)) return;
     if (ec && /^ek-/.test(id) && ec.input(id, ev.target.value)) return;
+    if (gc && /^gg-/.test(id) && gc.input(id, ev.target.value)) return;
     if (fc && /^fc-/.test(id) && fc.input(id, ev.target.value)) return;
     if (id === 'ava-zoom' && state.avaCrop) { var ac = state.avaCrop, vw = ac.view / 2; ac.st = RT.avatarCrop.zoomAt(ac.st, (ac.st.min * parseFloat(ev.target.value)) / ac.st.scale, vw, vw, ac.iw, ac.ih, ac.view); avaApply(); return; }
     if (state.ledger && state.ledger.sheet) {
@@ -4372,6 +4381,7 @@
     if (fc && fc.hasSheet() && state.tab === 'focus') { fc.closeSheet(); return; }
     if (qc && qc.isOpen() && state.tab === 'all') { qc.back(); return; }
     if (ec && ec.isOpen() && state.tab === 'all') { ec.back(); return; }
+    if (gc && gc.isOpen() && state.tab === 'all') { gc.back(); return; }
     if (state.diet && state.diet.log && state.diet.log.find) { dietFindClose(); return; }
     if (state.diet && state.diet.cal && !state.diet.log) { state.diet.cal = null; focusAfter = ['[data-act="dt-cal"]']; render(true); return; }
     if (state.diet && state.diet.set && !state.diet.log) {
@@ -4648,7 +4658,7 @@
     kungUnsub = store.watchKungs(D.toKey(state.today), function (list) { state.kungs = list; state.kungOff = false; if (state.status === 'ready') render(); },
       function () { state.kungOff = true; state.kungs = []; if (state.status === 'ready') render(); }); // 규칙이 아직 없어도 기록 화면은 그대로 둔다 (lost로 보내지 않음)
   }
-  function unsubscribe() { if (fc) fc.stop(); if (yc) yc.stop(); if (qc) qc.stop(); if (ec) ec.stop(); subs.forEach(function (u) { try { u(); } catch (e) {} }); subs = []; if (kungUnsub) { try { kungUnsub(); } catch (e) {} kungUnsub = null; } if (spendUnsub) { try { spendUnsub(); } catch (e) {} spendUnsub = null; } }
+  function unsubscribe() { if (fc) fc.stop(); if (yc) yc.stop(); if (qc) qc.stop(); if (ec) ec.stop(); if (gc) gc.stop(); subs.forEach(function (u) { try { u(); } catch (e) {} }); subs = []; if (kungUnsub) { try { kungUnsub(); } catch (e) {} kungUnsub = null; } if (spendUnsub) { try { spendUnsub(); } catch (e) {} spendUnsub = null; } }
   function subscribe() {
     unsubscribe();
     subs = [

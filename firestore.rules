@@ -748,6 +748,42 @@ service cloud.firestore {
       allow delete: if isMember() && resource.data.by == request.auth.uid;
     }
 
+    // 단짝 성장판 (docs/gauge/spec.md): gauge/{uid} 설정 · gauge/{uid}/logs/{YYYY-MM-DD} 수치 — 본인만 읽고 쓴다 (짝꿍도 못 읽음)
+    //   gaugeShare/{uid} = 본인이 보여 주기로 고른 것만. 둘 다 읽고 본인만 쓴다
+    function gaugeNum(v, k, lo, hi) { return !(k in v) || (v[k] is number && v[k] >= lo && v[k] <= hi); }
+    function validGaugeLog(d) {
+      return d.keys().hasOnly(['v', 'updatedAt']) && d.updatedAt == request.time && d.v is map && d.v.size() >= 1
+        && d.v.keys().hasOnly(['waist', 'hip', 'smm', 'fat', 'pbf', 'wt', 'made', 'tries'])
+        && gaugeNum(d.v, 'waist', 40, 200) && gaugeNum(d.v, 'hip', 50, 200) && gaugeNum(d.v, 'smm', 5, 80)
+        && gaugeNum(d.v, 'fat', 1, 150) && gaugeNum(d.v, 'pbf', 2, 70) && gaugeNum(d.v, 'wt', 25, 250)
+        && (('made' in d.v) == ('tries' in d.v))
+        && (!('made' in d.v) || (d.v.made is int && d.v.tries is int && d.v.tries >= 1 && d.v.tries <= 200 && d.v.made >= 0 && d.v.made <= d.v.tries));
+    }
+    match /gauge/{uid} {
+      allow read: if isMember() && request.auth.uid == uid;
+      allow create, update: if isMember() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['goal', 'groups', 'unit', 'modes', 'updatedAt'])
+        && request.resource.data.goal is string && request.resource.data.goal.size() <= 30
+        && request.resource.data.groups is list && request.resource.data.groups.hasOnly(['tape', 'inbody', 'shot'])
+        && request.resource.data.unit in ['in', 'cm']
+        && request.resource.data.modes is map && request.resource.data.modes.keys().hasOnly(['waist', 'hip', 'smm', 'fat', 'pbf', 'wt', 'shot'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+      match /logs/{date} {
+        allow read, delete: if isMember() && request.auth.uid == uid;
+        allow create, update: if isMember() && request.auth.uid == uid && isDate(date) && notFuture(date) && validGaugeLog(request.resource.data);
+      }
+    }
+    match /gaugeShare/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMember() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['goal', 'items', 'updatedAt'])
+        && request.resource.data.goal is string && request.resource.data.goal.size() <= 30
+        && request.resource.data.items is map && request.resource.data.items.keys().hasOnly(['waist', 'hip', 'smm', 'fat', 'pbf', 'wt', 'shot'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // 월말 · 연말결산 (docs/recap): recaps/<YYYY-MM | YYYY> — 서버 함수(monthlyRecap)만 쓴다. 둘 다 읽기만
     match /recaps/{key} {
       allow read: if isMember();

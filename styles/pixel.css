@@ -131,6 +131,13 @@
 [data-skin="pixel"] .fc-ring--pixel { image-rendering: pixelated; }
 [data-skin="pixel"] .fc-wcol.is-pick { border-radius: 0; }
 
+/* 단짝 성장판 (docs/gauge) */
+[data-skin="pixel"] .gg-chip { border-radius: 0; box-shadow: var(--px-frame-2); margin: 2px; }
+[data-skin="pixel"] .gg-tip { border-radius: 0; }
+[data-skin="pixel"] :is(.gg-row, .gg-sh, .gg-day):not(:last-child) { border-bottom: 0; background-image: linear-gradient(90deg, var(--sh) 50%, transparent 50%); background-size: 6px 3px; background-repeat: repeat-x; background-position: bottom; }
+[data-skin="pixel"] .gg > .card, [data-skin="pixel"] .gg-main { margin-top: 20px; }
+[data-skin="pixel"] .gg > .asec + .card { margin-top: 4px; }
+
 /* ── 글씨 크기 표 (scripts/pixel-fonts.py 가 만듦 — 손으로 고치지 않기) ── */
 [data-skin="pixel"]:not([data-font="plain"]) body { font-size: 15px; font-family: var(--px-font-14); }
 [data-skin="pixel"]:not([data-font="plain"]) .caption { font-size: 12px; font-family: var(--px-font-11); }
@@ -800,4 +807,27 @@
 [data-skin="pixel"]:not([data-font="plain"]) .fc-logrow__s { font-size: 15px; font-family: var(--px-font-14); }
 @media (max-width: 340px) { [data-skin="pixel"]:not([data-font="plain"]) .fc-big { font-size: 36px; font-family: var(--px-font-11); } }
 @media (max-width: 340px) { [data-skin="pixel"]:not([data-font="plain"]) .fc-time--big { font-size: 36px; font-family: var(--px-font-11); } }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-goal { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-lead { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-h { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-empty { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-legend { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-ends { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-row__nm, [data-skin="pixel"]:not([data-font="plain"]) .gg-row__top { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-row__top small { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-row__main { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-row__ds { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-chip { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-day { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-day small { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-pick b { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-pick small { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-check { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-in__tx { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-in__tx small { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-in__u { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-note { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-err { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-tip { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-confirm { font-size: 15px; font-family: var(--px-font-14); }
 /* ── 글씨 크기 표 끝 ── */

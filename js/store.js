@@ -481,6 +481,34 @@
       addOurs: function (uid, text, ask) { return db.doc('ourQuestions/' + newKey().replace(/^r/, 'o')).set({ text: text, by: uid, ask: !!ask, createdAt: ts() }); },
       editOurs: function (id, text, ask) { return db.doc('ourQuestions/' + id).update({ text: text, ask: !!ask }); },
       deleteOurs: function (id) { return db.doc('ourQuestions/' + id).delete(); },
+      // ── 단짝 성장판 (docs/gauge) ── gauge/{uid} 내 설정 · gauge/{uid}/logs/{날짜} 내 수치 (둘 다 본인만 읽음) · gaugeShare/{uid} 본인이 고른 것만 (둘 다 읽음)
+      watchGaugeLogs: function (uid, next, fail) {
+        return db.collection('gauge/' + uid + '/logs').onSnapshot(function (q) { next(q.docs.map(function (doc) { var d = doc.data(); return { date: doc.id, v: Object.assign({}, d.v || {}) }; })); }, fail);
+      },
+      watchGaugeSet: function (uid, next, fail) { return db.doc('gauge/' + uid).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
+      watchGaugeShare: function (uid, next, fail) {
+        return db.doc('gaugeShare/' + uid).onSnapshot(function (snap) { var d = snap.exists ? snap.data() : null; next(d ? { goal: d.goal || '', items: Object.assign({}, d.items || {}) } : null); }, fail);
+      },
+      /** 기록 + 맞춰진 공개 값(+ 바뀐 설정)을 한 묶음으로 */
+      saveGaugeLog: function (uid, log, share, set) {
+        var b = db.batch();
+        b.set(db.doc('gauge/' + uid + '/logs/' + log.date), { v: log.v, updatedAt: ts() });
+        b.set(db.doc('gaugeShare/' + uid), { goal: share.goal, items: share.items, updatedAt: ts() });
+        if (set) b.set(db.doc('gauge/' + uid), Object.assign({}, set, { updatedAt: ts() }));
+        return b.commit();
+      },
+      deleteGaugeLog: function (uid, date, share) {
+        var b = db.batch();
+        b.delete(db.doc('gauge/' + uid + '/logs/' + date));
+        b.set(db.doc('gaugeShare/' + uid), { goal: share.goal, items: share.items, updatedAt: ts() });
+        return b.commit();
+      },
+      saveGaugeShare: function (uid, share, set) {
+        var b = db.batch();
+        b.set(db.doc('gaugeShare/' + uid), { goal: share.goal, items: share.items, updatedAt: ts() });
+        b.set(db.doc('gauge/' + uid), Object.assign({}, set, { updatedAt: ts() }));
+        return b.commit();
+      },
       // ── 집중 F1 (docs/focus) ── focus/{uid} 지금 상태 · focusLogs/{id} 끝낸 기록 (시각은 모두 ms 숫자)
       //  Firestore 는 배열 안 배열을 못 담아서 구간은 [{ s, e }] 로 저장하고, 앱에는 [[s, e]] 로 준다
       watchFocus: function (uid, next, fail) {

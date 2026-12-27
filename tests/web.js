@@ -88,7 +88,7 @@ const FAKE_FIREBASE = `
   // 컬렉션 · 조건(where == >= <) · 정렬(orderBy) · 개수(limit) — Firestore 처럼 그 칸이 없는 문서는 조건에서 빠진다
   function query(c, filters, order, lim) {
     function match(k) {
-      if (k.indexOf(c + '/') !== 0 || k.split('/').length !== 2) return false;
+      if (k.indexOf(c + '/') !== 0 || k.split('/').length !== c.split('/').length + 1) return false;
       var v = local.get(k);
       return filters.every(function (f) {
         if (!(f[0] in v) || v[f[0]] === null && f[1] !== '==') return false;
@@ -253,6 +253,8 @@ async function open(browser, name, opts = {}) {
       const cs = (docs.get('couple/main') || {}).start || '1950-01-01'; const ov = old.visits || [];
       if ((d.visits || []).length && d.visits[0].date < cs && !(ov.length && JSON.stringify(ov[0]) === JSON.stringify(d.visits[0]))) throw new Error('permission-denied');
       if (d.updatedBy !== uid || d.code !== p.split('/')[1]) throw new Error('permission-denied'); }
+    // 단짝 성장판: 기록 · 설정 · 공개 값 모두 본인만 씀
+    if (/^gauge(Share)?\//.test(p) && p.split('/')[1] !== uid) throw new Error('permission-denied');
     // 교환 쪽지: 내 쪽지 칸만 · 지우기 없음 / 그날 질문 지우기 없음
     if (/^qdays\/[^/]+\/a\//.test(p)) { if (p.split('/')[3] !== uid || d === null) throw new Error('permission-denied'); }
     if (/^qdays\/[^/]+$/.test(p) && d === null) throw new Error('permission-denied');
