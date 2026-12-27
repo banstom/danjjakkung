@@ -22,6 +22,13 @@
   var MODES = ['no', 'pct', 'val'];
   var MAX_TRIES = 200, GOAL_MAX = 30, RECENT = 5;
 
+  /** 그 사람에게 맞는 묶음 (둘이 쓰는 앱이라 이름으로 나눔): 다진 = 줄자 · 인바디, 준민 = 슈팅. 한쪽 이름만 알아봐도 되고, 둘 다 모르면 셋 다 */
+  function groupsFor(name, other) {
+    function has(s, w) { return String(s || '').indexOf(w) >= 0; }
+    if (has(name, '다진')) return ['tape', 'inbody'];
+    if (has(name, '준민')) return ['shot'];
+    return has(other, '준민') ? ['tape', 'inbody'] : has(other, '다진') ? ['shot'] : ['tape', 'inbody', 'shot'];
+  }
   function metric(k) { return METRICS.filter(function (m) { return m.k === k; })[0] || null; }
   function r1(n) { return Math.round(n * 10) / 10; }
   function isNum(n) { return typeof n === 'number' && isFinite(n); }
@@ -158,7 +165,7 @@
     return { v: v, errors: errors, empty: !Object.keys(v).length };
   }
 
-  var api = { METRICS: METRICS, GROUPS: GROUPS, MODES: MODES, GOAL_MAX: GOAL_MAX, metric: metric, settings: settings, valueOf: valueOf, series: series, change: change, recentShot: recentShot,
+  var api = { METRICS: METRICS, GROUPS: GROUPS, MODES: MODES, GOAL_MAX: GOAL_MAX, groupsFor: groupsFor, metric: metric, settings: settings, valueOf: valueOf, series: series, change: change, recentShot: recentShot,
     shareItem: shareItem, applyModes: applyModes, reshare: reshare, changedKeys: changedKeys, num: num, startText: startText, lastText: lastText, shotText: shotText, itemText: itemText,
     toInput: toInput, convert: convert, read: read };
   root.RT = root.RT || {};

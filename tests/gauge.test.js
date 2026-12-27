@@ -69,7 +69,7 @@ test('GG6 적기: 인치 → cm, 안 고친 칸은 그대로, 틀린 숫자 · �
   assert.equal(G.convert('28.0', 'cm'), '71.1');
 });
 
-function harness() {
+function harness(mine = '다진', other = '준민') {
   global.RT = global.RT || {}; global.RT.gauge = G; global.RT.viewGauge = V;
   require('../js/app-gauge.js');
   const calls = [], db = {}; let fail = null;
@@ -83,7 +83,7 @@ function harness() {
     saveGaugeShare: (u, share, set) => ok('share', JSON.parse(JSON.stringify({ u, share, set })))
   };
   const toasts = [];
-  const c = global.RT.appGauge.create({ store: () => store, render() {}, toast: (t) => toasts.push(t), me: () => 'a', partner: () => 'b', nameOf: (u) => ({ a: '다진', b: '준민' }[u]), focus() {}, todayKey: () => '2026-12-27' });
+  const c = global.RT.appGauge.create({ store: () => store, render() {}, toast: (t) => toasts.push(t), me: () => 'a', partner: () => 'b', nameOf: (u) => ({ a: mine, b: other }[u]), focus() {}, todayKey: () => '2026-12-27' });
   const click = (act, v) => c.act(act, { getAttribute: () => v });
   return { c, click, calls, db, toasts, setFail: (e) => { fail = e; } };
 }
@@ -118,7 +118,7 @@ test('GG8 짝꿍 화면: 보여 준 것만 나오고 숨긴 것은 표시도 없
 });
 
 test('GG9 저장 실패: 적던 화면으로 돌아오고 적은 값이 남는다', async () => {
-  const h = harness(); h.c.tick(); h.click('gg-open'); h.click('gg-group', 'shot'); h.click('gg-setup-save');
+  const h = harness('준민', '다진'); h.c.tick(); h.click('gg-open'); h.click('gg-group', 'shot'); h.click('gg-setup-save');
   h.setFail({ code: 'permission-denied' });
   h.click('gg-add'); h.c.input('gg-made', '7'); h.click('gg-save');
   await new Promise((r) => setTimeout(r, 0));
@@ -132,4 +132,17 @@ test('GG10 색은 토큰만 · 파일이 index · 서비스워커에 · 규칙�
   for (const f of ['js/gauge.js', 'js/view-gauge.js', 'js/app-gauge.js', 'styles/gauge.css']) { assert.ok(read('index.html').includes(f), f); assert.ok(read('sw.js').includes(f), f); }
   assert.match(read('firestore.rules'), /match \/logs\/\{date\} \{\s*allow read, delete: if isMember\(\) && request\.auth\.uid == uid;/);
   assert.doesNotMatch(V.home({ who: 'partner', meName: 'a', pname: 'b', theirs: { goal: '<img>', rows: [] } }), /<img>/);
+});
+
+test('GG11 사람마다 맞는 지표만: 준민은 슈팅, 다진은 줄자 · 인바디 · 전에 고른 다른 묶음도 안 보임', () => {
+  assert.deepEqual(G.groupsFor('준민', '다진'), ['shot']);
+  assert.deepEqual(G.groupsFor('다진', '준민'), ['tape', 'inbody']);
+  assert.deepEqual(G.groupsFor('곰', '준민'), ['tape', 'inbody']);
+  assert.equal(G.groupsFor('곰', '토끼').length, 3);
+  const d = harness(); d.c.tick(); d.click('gg-open');
+  assert.match(d.c.screenHtml(), /줄자/); assert.doesNotMatch(d.c.screenHtml(), /슈팅/);
+  const j = harness('준민', '다진'); j.c.tick(); j.click('gg-open');
+  assert.match(j.c.screenHtml(), /슈팅/); assert.doesNotMatch(j.c.screenHtml(), /줄자|인바디/);
+  j.c._st().set = { goal: '', groups: ['tape', 'shot'], unit: 'in', modes: {} };
+  j.click('gg-add'); assert.doesNotMatch(j.c.screenHtml(), /허리/); assert.match(j.c.screenHtml(), /찬 개수/);
 });

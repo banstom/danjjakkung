@@ -20,7 +20,9 @@
     function top() { try { root.scrollTo(0, 0); } catch (e) {} }
     function logs() { return st.logs || []; }
     function items() { return (st.share && st.share.items) || {}; }
-    function conf() { return G.settings(st.set); }
+    function myGroups() { return G.groupsFor(host.nameOf(me()), host.nameOf(host.partner())); }
+    /** 내 설정 — 나에게 맞지 않는 묶음은 전에 골랐어도 뺀다 (적어 둔 기록은 남음) */
+    function conf() { var c = G.settings(st.set), g = myGroups(); c.groups = c.groups.filter(function (id) { return g.indexOf(id) >= 0; }); return c; }
     function logOf(date) { return logs().filter(function (l) { return l.date === date; })[0] || null; }
     function fail() { st.off = true; render(); }
 
@@ -38,7 +40,11 @@
     function stop() { unsub.forEach(function (f) { try { f(); } catch (e) {} }); unsub = []; reset(); }
     function ready() { return st.logs !== null && st.set !== undefined && st.share !== undefined; }
 
-    function theirItems() { return (st.theirs && st.theirs.items) || {}; }
+    function theirItems() {
+      var its = (st.theirs && st.theirs.items) || {}, g = G.groupsFor(host.nameOf(host.partner()), host.nameOf(me())), out = {};
+      Object.keys(its).forEach(function (k) { var m = G.metric(k); if (m && g.indexOf(m.group) >= 0) out[k] = its[k]; });
+      return out;
+    }
     function entryModel() {
       if (!me() || !host.partner()) return null;
       var ds = Object.keys(theirItems()).map(function (k) { return theirItems()[k].date; }).sort();
@@ -114,7 +120,7 @@
     }
     function setupModel() {
       if (!st.setup) { var c = conf(); st.setup = { goal: c.goal, groups: c.groups.slice() }; }
-      return { first: !conf().groups.length, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), goal: st.setup.goal, groups: G.GROUPS.map(function (g) { return { id: g.id, name: g.name, ds: g.ds, on: st.setup.groups.indexOf(g.id) >= 0 }; }) };
+      return { first: !conf().groups.length, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), goal: st.setup.goal, groups: G.GROUPS.filter(function (g) { return myGroups().indexOf(g.id) >= 0; }).map(function (g) { return { id: g.id, name: g.name, ds: g.ds, on: st.setup.groups.indexOf(g.id) >= 0 }; }) };
     }
 
     // ── 움직임 ──
@@ -174,7 +180,7 @@
     function saveShare() {
       var its = {}, all = G.applyModes(logs(), items(), st.modes), vis = shown().map(function (m) { return m.k; });
       Object.keys(all).forEach(function (k) {
-        if (vis.indexOf(k) < 0) { if (items()[k]) its[k] = items()[k]; return; } // 지금 안 보이는 지표의 공개 값은 그대로
+        if (vis.indexOf(k) < 0) return; // 지금 안 쓰는 지표는 공개하지 않는다
         if (st.withdraw && st.modes[k] === 'no') return;
         its[k] = all[k];
       });
