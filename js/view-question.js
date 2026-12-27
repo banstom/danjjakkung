@@ -136,8 +136,11 @@
     else if (!m.rows.length) body = '<div class="card qz-empty"><p class="muted">이 달에는 질문이 없어요</p></div>';
     else body = '<p class="qz-tint qz-tint--top">' + esc(m.summary) + '</p><div class="card qz-list">' + m.rows.map(function (r) {
       var right = r.late ? '<span class="qz-late">' + esc(T.lateAnswer) + '</span>' : '<span class="qz-dots">' + dot(m.meSlot, r.me) + dot(m.herSlot, r.her) + '</span>';
-      var subs = (r.liked ? '<span class="qz-heart">' + svg(I.heart, 18) + '</span>' : '') + (r.sub ? '<span>' + esc(r.sub) + '</span>' : '');
-      return '<button type="button" class="qz-hrow" data-act="q-past-day" data-v="' + esc(r.date) + '" aria-label="' + esc(r.d + '일 ' + r.text + (r.late ? ' · ' + T.lateAnswer : '')) + '">' +
+      // 내가 안 남긴 날에도 단짝이 남겼는지는 알려 준다 (남겼는지만 — 쪽지 글은 내 쪽지를 남겨야 펴짐)
+      var lateState = r.late ? (r.her ? T.stateTheirs : T.stateNone) : '';
+      var subs = (r.late ? '<span class="qz-hst' + (r.her ? ' is-on' : '') + '">' + dot(m.herSlot, r.her) + esc(lateState) + '</span>' : '') +
+        (r.liked ? '<span class="qz-heart">' + svg(I.heart, 18) + '</span>' : '') + (r.sub ? '<span>' + esc(r.sub) + '</span>' : '');
+      return '<button type="button" class="qz-hrow" data-act="q-past-day" data-v="' + esc(r.date) + '" aria-label="' + esc(r.d + '일 ' + r.text + (r.late ? ' · ' + lateState + ' · ' + T.lateAnswer : '')) + '">' +
         '<span class="qz-hd"><b>' + esc(r.d) + '</b><small>' + esc(r.w) + '</small></span>' +
         '<span class="qz-hq"><span class="qz-hq__t">' + esc(r.text) + '</span>' + (subs ? '<span class="qz-hq__s">' + subs + '</span>' : '') + '</span>' + right + '</button>';
     }).join('') + '</div>';

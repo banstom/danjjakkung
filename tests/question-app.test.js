@@ -96,3 +96,12 @@ test('QA8 색은 토큰만 (styles/question.css 에 # 색 · rgb 없음)', () =>
   const css = fs.readFileSync(path.join(ROOT, 'styles/question.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css)); assert.ok(!/rgba?\(/.test(css));
 });
+
+test('지난 쪽지: 내가 안 남긴 날에도 단짝이 남겼는지 보임 (줄 글 · 읽어 주는 이름)', () => {
+  const row = (her) => RT.viewQuestion.past({ title: '11월', summary: '', meSlot: 'me', herSlot: 'her', rows: [{ date: '2026-11-18', d: 18, w: '수', text: '질문', sub: '', me: false, her, late: true, liked: false }] });
+  const on = row(true), off = row(false);
+  assert.match(on, /qz-hst is-on"><span class="qz-dot qz-dot--her"[^>]*><\/span>단짝이 남겼어요/);
+  assert.match(on, /aria-label="18일 질문 · 단짝이 남겼어요 · 늦게 남기기"/);
+  assert.match(off, /qz-dot--her is-empty"[^>]*><\/span>둘 다 아직이에요/);
+  for (const h of [on, off]) assert.match(h, /class="qz-late">늦게 남기기/);
+});

@@ -152,10 +152,21 @@ async function main() {
   assert.match(await text(jm, '.qz-tint--top'), /질문 3개 · 둘 다 남긴 날 1일/);
   assert.ok(await jm.$('[data-act="q-past-day"][data-v="2026-10-28"] .qz-late'), '지난날 안 남긴 질문 → 늦게 남기기');
   assert.ok(await jm.$('[data-act="q-past-day"][data-v="2026-10-27"] .qz-heart'), '마음에 남은 날');
+  assert.match(await text(jm, '[data-act="q-past-day"][data-v="2026-10-28"] .qz-hst'), /둘 다 아직이에요/);
   await shot(jm, 'q-F11-past', true);
   await jm.click('[data-act="q-past-day"][data-v="2026-10-28"]'); await jm.waitForSelector('#q-text');
   await jm.fill('#q-text', '늦었지만 남겨요'); await jm.click('[data-act="q-save"]'); await jm.waitForSelector('[data-act="q-edit"]');
   assert.ok(Object.keys(docOf('qdays/2026-10-28').done).length === 1, '늦게 남기기');
+  // 단짝 화면: 나는 안 남겼고 단짝만 남긴 날 → 남겼는지만 보이고 글은 없음
+  await dj.click('[data-act="q-open"]'); await dj.waitForSelector('[data-act="q-past"]'); await dj.click('[data-act="q-past"]');
+  await dj.waitForSelector('[data-act="q-past-day"][data-v="2026-10-28"] .qz-hst.is-on');
+  assert.match(await text(dj, '[data-act="q-past-day"][data-v="2026-10-28"]'), /단짝이 남겼어요[^]*늦게 남기기/);
+  assert.ok(!(await dj.content()).includes('늦었지만 남겨요'), '단짝 쪽지 글은 여전히 잠김');
+  await shot(dj, 'q-F11-past-theirs', true);
+  await dj.setViewportSize({ width: 320, height: 700 }); await dj.waitForTimeout(100);
+  assert.ok(await dj.evaluate(() => document.documentElement.scrollWidth <= 320), '지난 쪽지 320px 넘침 없음');
+  await shot(dj, 'q-F11-past-320', true); await dj.setViewportSize({ width: 390, height: 844 });
+  await dj.click('[data-act="q-past-close"]'); await dj.click('[data-act="q-close"]'); await dj.waitForSelector('.all');
   await jm.click('[data-act="q-close"]'); await jm.waitForSelector('.qz-hrow'); await jm.click('[data-act="q-past-close"]'); await jm.click('[data-act="q-close"]');
   await jm.waitForSelector('.all');
   console.log('교환 쪽지 확인 끝 (입구 E1 · 첫날 · 쓰기 · 나만 · 접힌 쪽지(글 없음 · 읽기 시도 0) · 둘 다 · 마음에 남아요 · 고치기 · 질문 넣기 · 우리 질문 숨김 · 알림 두 줄 · 다음 날 묻기 질문 · 다른 질문 · 지난 쪽지 · 늦게 남기기 · 다크 · 320px)');

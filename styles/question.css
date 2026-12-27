@@ -87,7 +87,9 @@ button.qz-entry { display: flex; flex-direction: column; gap: 8px; }
 .qz-hd small { font-size: 12px; color: var(--sub); }
 .qz-hq { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .qz-hq__t { font-size: 15px; font-weight: 600; line-height: 1.4; word-break: keep-all; }
-.qz-hq__s { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sub); }
+.qz-hq__s { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--sub); }
+.qz-hst { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.qz-hst.is-on { color: var(--text); font-weight: 700; }
 .qz-heart { color: var(--tint-text); display: inline-flex; }
 .qz-heart svg { fill: currentColor; }
 .qz-dots { display: flex; gap: 4px; flex-shrink: 0; }
