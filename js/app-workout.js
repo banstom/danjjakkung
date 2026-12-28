@@ -6,7 +6,7 @@
   var RT = root.RT, W = RT.workout, V = RT.viewWorkout;
 
   function create(host, opt) {
-    var st, unsub = [], weekUnsub = null;
+    var st, unsub = [], weekUnsub = null, later = null;
     function reset() {
       // srv = 서버에서 마지막으로 받은 한 주. 저장 중(pending)에는 화면이 먼저 바뀐 week 를 보여 준다
       st = { owner: null, off: false, plan: undefined, srvPlan: undefined, share: undefined, srvShare: undefined, today: null, sent: '', exists: false, monday: null, week: null, srv: undefined, pending: 0, view: null, tab: 'work', day: null, ask: false, form: null };
@@ -29,7 +29,7 @@
       var o = ownerOf();
       if (o && st.owner !== o) {
         stop(); st.owner = o;
-        unsub.push(S().watchWorkout(o, function (d) { st.plan = st.srvPlan = W.clean(d); syncShare(); render(); }, fail));
+        unsub.push(S().watchWorkout(o, function (d) { st.plan = st.srvPlan = W.clean(d); st.sent = ''; syncShare(); render(); }, fail));
         unsub.push(S().watchWorkoutShare(o, function (d) { st.srvShare = d; if (!st.pending) st.share = d; syncShare(); render(); }, fail));
       }
       if (!mine()) return;
@@ -41,6 +41,7 @@
       weekUnsub = S().watchWorkoutWeek(o, w, function (d) { if (st.monday !== w) return; st.srv = W.week(d); if (!st.pending) { st.week = st.srv; st.exists = !!d; } syncShare(); render(); }, fail);
     }
     function stop() {
+      clearTimeout(later);
       unsub.concat(weekUnsub ? [weekUnsub] : []).forEach(function (f) { try { f(); } catch (e) {} });
       unsub = []; weekUnsub = null; reset();
     }
@@ -134,17 +135,18 @@
     /** 짝꿍에게 가는 것은 「오늘 운동 완료」 하나. 오늘 것이 아니면 비운다 (지난 날짜도 남기지 않음) */
     function shareNow() { var key = host.todayKey(); return W.doneToday(W.state(st.plan, st.week, key)) ? key : ''; }
     /** 체크 말고 다른 까닭으로 달라졌을 때(날이 바뀜 · 계획에서 남은 운동이 빠짐)도 맞춘다.
-        앞으로만 간다: 지난 날짜를 비우거나 오늘을 적을 뿐, 오늘 것이나 더 뒤 날짜는 건드리지 않는다.
+        체크와 완료 날짜가 따로 도착하므로 잠깐 기다렸다 본다. 더 뒤 날짜는 건드리지 않는다.
         같은 것은 한 번만 보낸다 — 날짜가 다른 두 기기가 서로 고쳐 쓰기를 되풀이하지 않게 */
-    function syncShare() {
+    function syncShare() { clearTimeout(later); later = setTimeout(syncNow, 300); }
+    function syncNow() {
       if (!mine() || !st.plan || !st.week || st.pending || st.srvShare === undefined || st.monday !== W.weekOf(host.todayKey()).monday) return;
       var key = host.todayKey(), cur = st.share || '', want = shareNow(), sig = key + '|' + want;
-      if (want === cur || cur >= key || st.sent === sig) return;
+      if (want === cur || cur > key || st.sent === sig) return;
       st.sent = sig; st.share = want; S().saveWorkoutShare(st.owner, want).then(null, function () {});
     }
     function saveWeek(w) {
       var monday = st.monday, old = st.week, had = st.exists, was = st.share || '';
-      st.week = w; st.exists = true; st.pending++;
+      st.week = w; st.exists = true; st.sent = ''; st.pending++;
       var want = st.share = shareNow();
       function settle() { if (st.monday !== monday || !st.pending) return; st.pending--; if (!st.pending) { if (st.srv !== undefined) st.week = st.srv; st.share = st.srvShare; syncShare(); } render(); }
       S().saveWorkoutWeek(st.owner, monday, w, had ? old : null, want === was ? null : want).then(settle, function (e) { if (st.monday === monday && !had) st.exists = false; settle(); lost(e); render(true); });

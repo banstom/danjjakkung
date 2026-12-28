@@ -13,6 +13,7 @@ const PLAN = W.parseText(TEXT).plan;
 // 2026-01-05 = 월요일
 const day = (i) => '2026-01-' + String(5 + i).padStart(2, '0');
 const at = (wk, i, plan) => W.state(plan || PLAN, W.week(wk), day(i));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const line = (m) => W.cells(m).map((c) => c.letter || (c.cardio ? '유' : '·')).join('');
 const finish = (wk, i, l, plan) => W.workItems(plan || PLAN, l).reduce((w, x) => W.toggle(at(w, i, plan), l, x.id), W.week(wk));
 const ids = (m, rest) => W.options(m, rest).map((o) => o.id);
@@ -176,9 +177,10 @@ test('WK17 되돌리기: 손댄 운동은 못 되돌리고, 오늘 것을 마친
 test('WK18 자정이 지나면 묻던 것을 접고 오늘로 · 지난 완료 날짜는 비운다 · 계획이 줄어 다 한 것이 되면 완료를 보낸다', async () => {
   const h = harness('a', day(2)); h.db.plan(PLAN); h.db.week(finish({}, 0, 'A')); h.c.openPlan(); h.click('gg-p-ask'); assert.match(h.html(), /언제 할까요/);
   h.today = day(3); h.c.tick(); assert.match(h.html(), /어제 B를 못 했어요/); assert.match(h.html(), /안 고르면 금요일에 C, 일요일에 B를 해요/);
-  const g = harness('a', day(1)); g.db.share(day(0)); g.db.plan(PLAN); assert.deepEqual(g.saved('saveShare').map((x) => x[2]), ['']);
+  const g = harness('a', day(1)); g.db.share(day(0)); g.db.plan(PLAN); await wait(330); assert.deepEqual(g.saved('saveShare').map((x) => x[2]), ['']);
   const k = harness('a', day(0)), p = JSON.parse(JSON.stringify(PLAN)); k.db.plan(PLAN); k.c.openPlan(); W.workItems(PLAN, 'A').slice(1).forEach((x) => k.click('gg-p-check', 'A:' + x.id)); assert.equal(k.saved('saveShare').length, 0);
-  p.secs[0].items.shift(); k.db.plan(p); await new Promise((r) => setTimeout(r, 0)); assert.equal(k.saved('saveShare').pop()[2], day(0));
+  p.secs[0].items.shift(); k.db.plan(p); await wait(330); assert.equal(k.saved('saveShare').pop()[2], day(0));
+  k.db.plan(PLAN); await wait(330); assert.equal(k.saved('saveShare').pop()[2], '', '다시 늘어 덜 한 것이 되면 거둔다');
 });
 test('WK19 연달아 고친 계획이 모두 거절되면 서버의 계획으로 · 같은 제목은 못 넣음 · 저장 안 한 글은 한 번 붙잡는다', async () => {
   const h = harness('b'); h.db.plan(PLAN); h.click('gg-open'); h.click('gg-who', 'partner'); h.click('gg-p-open'); h.click('gg-p-edit'); h.err = { code: 'unavailable' };
@@ -193,12 +195,13 @@ test('WK20 오늘 하던 것은 안 옮기고, 다시 놓인 것을 시작해도
   assert.equal(line(at(W.pull(at({}, 5), 'A'), 5)), '·····AB');
   assert.deepEqual(W.items(W.clean({ secs: [{ k: 'A', items: [{ n: '가' }] }, { k: 'food', items: [{ n: '나' }] }, { k: 'food', items: [{ n: '다' }] }] }), 'food').map((x) => x.n), ['나', '다']);
 });
-test('WK21 날짜가 다른 두 기기가 켜져 있어도 완료 날짜를 끝없이 고쳐 쓰지 않는다', () => {
+test('WK21 날짜가 다른 두 기기가 켜져 있어도 완료 날짜를 끝없이 고쳐 쓰지 않는다 · 완료 날짜가 체크보다 먼저 와도 안 되살린다', async () => {
   const a = harness('a', day(0)), b = harness('a', day(1)), wk = finish({}, 0, 'A'); let n = 0;
   for (const h of [a, b]) { h.db.plan(PLAN); h.db.week(wk); }
   let v = day(0); const send = (x) => { v = x; }; a.db.share(v); b.db.share(v);
-  for (let i = 0; i < 20; i++) for (const h of [a, b]) { const s = h.saved('saveShare'); if (s.length > (h.seen || 0)) { h.seen = s.length; n++; send(s[s.length - 1][2]); a.db.share(v); b.db.share(v); } }
+  for (let i = 0; i < 4; i++, await wait(330)) for (const h of [a, b]) { const s = h.saved('saveShare'); if (s.length > (h.seen || 0)) { h.seen = s.length; n++; send(s[s.length - 1][2]); a.db.share(v); b.db.share(v); } }
   assert.ok(a.saved('saveShare').length <= 2 && b.saved('saveShare').length <= 2, a.saved('saveShare').length + ' ' + b.saved('saveShare').length);
+  const c = harness('a', day(0)); c.db.plan(PLAN); c.db.week(wk); c.db.share(day(0)); await wait(330); c.db.share(''); c.db.week(W.toggle(at(wk, 0), 'A', W.items(PLAN, 'A')[0].id)); await wait(330); assert.equal(c.saved('saveShare').length, 0);
 });
 test('WK15 파일이 index · 서비스워커에 · 색은 토큰만 · 규칙은 체크를 본인만 읽게', () => {
   for (const f of ['js/workout.js', 'js/view-workout.js', 'js/app-workout.js']) { assert.ok(read('index.html').includes(f), f); assert.ok(read('sw.js').includes(f), f); }
