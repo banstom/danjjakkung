@@ -509,6 +509,18 @@
         b.set(db.doc('gauge/' + uid), Object.assign({}, set, { updatedAt: ts() }));
         return b.commit();
       },
+      // ── 운동 계획 (docs/gauge/workout.md) ── workout/{uid} 계획(둘 다 읽고 씀) · workout/{uid}/weeks/{월요일} 체크(본인만) · workoutShare/{uid} 오늘 운동 완료한 날(둘 다 읽음)
+      watchWorkout: function (uid, next, fail) { return db.doc('workout/' + uid).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
+      watchWorkoutWeek: function (uid, monday, next, fail) { return db.doc('workout/' + uid + '/weeks/' + monday).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
+      watchWorkoutShare: function (uid, next, fail) { return db.doc('workoutShare/' + uid).onSnapshot(function (snap) { next(snap.exists ? snap.data().date || '' : ''); }, fail); },
+      saveWorkout: function (uid, plan, by) { return db.doc('workout/' + uid).set({ from: plan.from, to: plan.to, secs: plan.secs, updatedBy: by, updatedAt: ts() }); },
+      /** 체크(+ 바뀌었으면 완료한 날)를 한 묶음으로. share 가 null 이면 안 씀 */
+      saveWorkoutWeek: function (uid, monday, w, share) {
+        var b = db.batch();
+        b.set(db.doc('workout/' + uid + '/weeks/' + monday), { done: w.done, fin: w.fin, place: w.place, core: w.core, cardio: w.cardio, undo: w.undo, updatedAt: ts() });
+        if (share !== null) b.set(db.doc('workoutShare/' + uid), { date: share, updatedAt: ts() });
+        return b.commit();
+      },
       // ── 집중 F1 (docs/focus) ── focus/{uid} 지금 상태 · focusLogs/{id} 끝낸 기록 (시각은 모두 ms 숫자)
       //  Firestore 는 배열 안 배열을 못 담아서 구간은 [{ s, e }] 로 저장하고, 앱에는 [[s, e]] 로 준다
       watchFocus: function (uid, next, fail) {

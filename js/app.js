@@ -110,7 +110,7 @@
 
   // 입력칸에서 글자를 치는 동안에는 다시 그리지 않는다 (폰 키보드가 닫히거나 한글 조합이 깨지지 않게)
   var composing = false, deferred = false, deferTimer = null;
-  var INPUT_IDS = ['gg-goal', 'gg-waist', 'gg-hip', 'gg-smm', 'gg-fat', 'gg-pbf', 'gg-wt', 'gg-made', 'gg-tries', 'q-text', 'q-qtext', 'ek-food', 'ek-place', 'ek-memo', 'ek-note', 'ek-place-q', 'ek-place-nm', 'lg-line', 'lg-what', 'lg-amount', 'lg-sh-me', 'lg-sh-partner', 'lg-cat-name', 'dl-text', 'dp-q', 'di-amt', 'dw-time', 'dfe-unit', 'dfe-g', 'dfe-kcal', 'dfe-carb', 'dfe-protein', 'dfe-fat', 'dq-0', 'dq-1', 'dq-2', 'dg-age', 'dg-height', 'dg-weight', 'dg-e-kcal', 'dg-e-protein', 'dg-e-fat', 'dg-e-carb', 'mp-date', 'mp-note', 'mp-q', 'mp-wnote', 'an-label', 'an-start', 'cat-name', 'rt-name', 'rt-start', 'rt-fmin', 'rt-cue', 'rt-at', 'au-email', 'au-pass', 'me-name', 'nt-remind', 'td-title', 'td-date', 'td-short', 'td-memo', 'fc-label', 'fc-endtime', 'fc-es', 'fc-ee', 'ev-title', 'ev-short', 'ev-date', 'ev-start', 'ev-end', 'ev-from', 'ev-until'];
+  var INPUT_IDS = ['gg-p-n', 'gg-p-s', 'gg-p-c', 'gg-p-text', 'gg-goal', 'gg-waist', 'gg-hip', 'gg-smm', 'gg-fat', 'gg-pbf', 'gg-wt', 'gg-made', 'gg-tries', 'q-text', 'q-qtext', 'ek-food', 'ek-place', 'ek-memo', 'ek-note', 'ek-place-q', 'ek-place-nm', 'lg-line', 'lg-what', 'lg-amount', 'lg-sh-me', 'lg-sh-partner', 'lg-cat-name', 'dl-text', 'dp-q', 'di-amt', 'dw-time', 'dfe-unit', 'dfe-g', 'dfe-kcal', 'dfe-carb', 'dfe-protein', 'dfe-fat', 'dq-0', 'dq-1', 'dq-2', 'dg-age', 'dg-height', 'dg-weight', 'dg-e-kcal', 'dg-e-protein', 'dg-e-fat', 'dg-e-carb', 'mp-date', 'mp-note', 'mp-q', 'mp-wnote', 'an-label', 'an-start', 'cat-name', 'rt-name', 'rt-start', 'rt-fmin', 'rt-cue', 'rt-at', 'au-email', 'au-pass', 'me-name', 'nt-remind', 'td-title', 'td-date', 'td-short', 'td-memo', 'fc-label', 'fc-endtime', 'fc-es', 'fc-ee', 'ev-title', 'ev-short', 'ev-date', 'ev-start', 'ev-end', 'ev-from', 'ev-until'];
   for (var iw = 0; iw < 7; iw++) INPUT_IDS.push('ev-ts-' + iw, 'ev-te-' + iw); // 요일마다 시간
   if (RT.yearqa) RT.yearqa.ALL.forEach(function (q) { INPUT_IDS.push('yq-a-' + q.id); }); // 연말 문답 답 칸
   for (var ix = 0; ix < 4; ix++) INPUT_IDS.push('ev-xs-' + ix, 'ev-xe-' + ix, 'ev-ms-' + ix, 'ev-me-' + ix); // 하루에 한 번 더 · 그날만 시간
@@ -211,7 +211,7 @@
     m.header.dday = null; // v51: 디데이는 「전체」의 「우리 둘」 박스에서만 (사용자 결정)
     appEl.innerHTML = RT.view.page(state.status, m, state.toast, { sheetEntering: entering, auth: state.auth, setup: state.setup, verify: state.verify, email: state.email, web: true, grow: state.growOpen && ex ? ex.grow : null, notify: state.notifyOpen ? notifyModel() : null, theme: state.themeOpen && !state.notifyOpen ? themeModel() : null,
       tab: state.tab, tabHtml: plan.tab, sheetHtml: plan.sheet, tabbarHtml: state.status === 'ready' ? RT.viewPlan.tabbar(state.tab, fc ? fc.dot(state.tab === 'focus') : null) : '',
-      bandHtml: state.status === 'ready' && fc && state.tab !== 'focus' && !m.header.hidden && !state.recap.open ? fc.bandHtml() : '' });
+      bandHtml: state.status === 'ready' && fc && state.tab !== 'focus' && !m.header.hidden && !state.recap.open ? fc.bandHtml() + (gc && state.tab === 'routine' ? gc.bandHtml() : '') : '' });
     document.body.classList.toggle('has-tabbar', state.status === 'ready');
     flipPlay(flipBefore);
     if (state.map) mountMap();
@@ -247,7 +247,7 @@
   var focusInSheet = false; // 시트가 열린 채여도 focusAfter 를 쓴다 (카테고리 시트 ↔ 일정 폼)
 
   // 다시 그려도 누르던 버튼에 포커스가 남도록
-  var FOCUS_ATTR = { toggle: 'data-key', day: 'data-day', filter: 'data-id', page: 'data-dir', close: null,
+  var FOCUS_ATTR = { 'gg-p-check': 'data-v', 'gg-p-core': 'data-v', 'gg-p-cardio': 'data-v', 'gg-p-day': 'data-v', 'gg-p-tab': 'data-v', 'gg-p-open': null, 'gg-p-band': null, toggle: 'data-key', day: 'data-day', filter: 'data-id', page: 'data-dir', close: null,
     'pick-icon': 'data-icon', 'edit-routine': 'data-key', 'resume-routine': 'data-key', 'save-routine': null, 'cancel-form': null,
     'new-routine': null, 'stop-routine': null, 'delete-routine': null, 'close-manage': null, 'open-manage': null,
     'routine-view': 'data-v', 'pick-kind': 'data-v', 'rt-order': null, 'rt-order-done': null, 'rt-move': 'data-key',
@@ -494,6 +494,7 @@
     if (act === 'yq-reveal') { var yv = btn.getAttribute('data-v'); if (state.recap.list === null) { state.recap.pending = yv; if (state.tab !== 'look') state.lookFrom = state.tab; state.tab = 'look'; state.review.mode = 'recap'; loadRecaps(); render(true); } else openRecap(yv); return; } // 연말 문답 펼쳐 보기 = 연말결산 덱 (문답 카드는 끝에)
     if (act.indexOf('yq-') === 0 && yc) { if (act === 'yq-open') { state.recap.open = null; state.recap.noteOpen = null; if (state.recap.list === null && !state.recap.loading) loadRecaps(); } if (yc.act(act, btn)) return; } // 연말 문답 (js/app-yearqa.js)
     if (act.indexOf('ek-') === 0 && ec && ec.act(act, btn)) return; // eat(쿠키) 기능 (js/app-eat.js)
+    if (act === 'gg-p-band' && gc) { if (state.tab !== 'all') setTab('all'); gc.openPlan(); return; } // 첫 화면 「오늘은 웨이트 B」
     if (act.indexOf('gg-') === 0 && gc && gc.act(act, btn)) return; // 단짝 성장판 (js/app-gauge.js)
     if (act === 'filter') { state.filter = btn.getAttribute('data-id'); state.page = 0; render(); }
     else if (act === 'page') { state.page = state.page + Number(btn.getAttribute('data-dir')); render(); }

@@ -14,6 +14,8 @@
         form: null, setup: null, modes: null, withdraw: false, shown: PAGE };
     }
     reset();
+    // 운동 계획 (js/app-workout.js): 홈 위 카드와 그 화면. 규칙 배포 전이면 카드가 안 나온다
+    var wk = RT.appWorkout ? RT.appWorkout.create(host, { groupsFor: G.groupsFor, hasTape: function () { return conf().groups.indexOf('tape') >= 0; } }) : null;
     function S() { return host.store(); }
     function me() { return host.me(); }
     function render(f) { host.render(f); }
@@ -27,6 +29,7 @@
     function fail() { st.off = true; render(); }
 
     function tick() {
+      if (wk) wk.tick();
       if (!S() || !me() || !S().watchGaugeLogs) return;
       if (!st.started) {
         st.started = true;
@@ -37,7 +40,7 @@
       var p = host.partner();
       if (p && !st.partner) { st.partner = p; unsub.push(S().watchGaugeShare(p, function (d) { st.theirs = d; render(); }, function () { st.theirs = null; render(); })); }
     }
-    function stop() { unsub.forEach(function (f) { try { f(); } catch (e) {} }); unsub = []; reset(); }
+    function stop() { unsub.forEach(function (f) { try { f(); } catch (e) {} }); unsub = []; if (wk) wk.stop(); reset(); }
     function ready() { return st.logs !== null && st.set !== undefined && st.share !== undefined; }
 
     function theirItems() {
@@ -49,7 +52,7 @@
       if (!me() || !host.partner()) return null;
       var ds = Object.keys(theirItems()).map(function (k) { return theirItems()[k].date; }).sort();
       var mine = logs().map(function (l) { return l.date; }).sort();
-      return { off: st.off, pname: host.nameOf(host.partner()), partnerDate: ds[ds.length - 1] || null, mineDate: mine[mine.length - 1] || null };
+      return { workout: wk ? wk.entryText() : '', off: st.off, pname: host.nameOf(host.partner()), partnerDate: ds[ds.length - 1] || null, mineDate: mine[mine.length - 1] || null };
     }
 
     // ── 화면 값 ──
@@ -113,27 +116,29 @@
       return { pname: pname, rows: rows, warnVal: rows.some(function (r) { return r.mode === 'val' && r.k !== 'shot'; }), hasOld: hasOld, withdraw: st.withdraw };
     }
     function screenHtml() {
+      if (wk && wk.isOpen()) return wk.screenHtml();
       if (st.view === 'form' && st.form) return V.form(formModel());
       if (st.view === 'share' && st.modes) return V.share(shareModel());
       if (st.view === 'setup' || (!st.off && ready() && st.who === 'me' && !conf().groups.length)) return V.setup(setupModel());
-      return V.home({ who: st.who, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), off: st.off, loading: st.who === 'me' ? !ready() : st.theirs === undefined, mine: ready() ? mineModel() : null, theirs: theirsModel() });
+      return V.home({ plan: wk ? wk.cardHtml(st.who) : '', who: st.who, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), off: st.off, loading: st.who === 'me' ? !ready() : st.theirs === undefined, mine: ready() ? mineModel() : null, theirs: theirsModel() });
     }
     function setupModel() {
       if (!st.setup) { var c = conf(); st.setup = { goal: c.goal, groups: c.groups.slice() }; }
-      return { first: !conf().groups.length, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), goal: st.setup.goal, groups: G.GROUPS.filter(function (g) { return myGroups().indexOf(g.id) >= 0; }).map(function (g) { return { id: g.id, name: g.name, ds: g.ds, on: st.setup.groups.indexOf(g.id) >= 0 }; }) };
+      return { plan: wk ? wk.cardHtml('me') : '', first: !conf().groups.length, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), goal: st.setup.goal, groups: G.GROUPS.filter(function (g) { return myGroups().indexOf(g.id) >= 0; }).map(function (g) { return { id: g.id, name: g.name, ds: g.ds, on: st.setup.groups.indexOf(g.id) >= 0 }; }) };
     }
 
     // ── 움직임 ──
     function todayKey() { return host.todayKey(); }
-    function go(view, sel) { st.view = view; host.focus([sel || '.mbar__btn']); render(true); top(); }
+    function go(view, sel) { if (wk) wk.close(); st.view = view; host.focus([sel || '.mbar__btn']); render(true); top(); }
     function home(sel) { st.form = null; st.modes = null; st.setup = null; st.withdraw = false; go('home', sel); }
     function open() { st.open = true; st.who = 'me'; st.shown = PAGE; tick(); home('[data-act="gg-close"]'); }
     function close(quiet) {
+      if (wk) wk.close();
       st.open = false; st.view = 'home'; st.form = null; st.modes = null; st.setup = null; st.withdraw = false;
       if (quiet) return;
       host.focus(['[data-act="gg-open"]']); render(true); top();
     }
-    function back() { if (st.form && st.form.confirm) { st.form.confirm = false; host.focus(['[data-act="gg-del"]']); render(true); } else if (st.view === 'home') close(); else home(); }
+    function back() { if (wk && wk.isOpen()) { if (!wk.back()) home('[data-act="gg-p-open"]'); } else if (st.form && st.form.confirm) { st.form.confirm = false; host.focus(['[data-act="gg-del"]']); render(true); } else if (st.view === 'home') close(); else home(); }
 
     function fill(date, unit) {
       var l = logOf(date), v = {};
@@ -202,6 +207,7 @@
 
     function input(id, value) {
       if (!st.open) return false;
+      if (wk && wk.isOpen()) return wk.input(id, value);
       if (id === 'gg-goal' && st.setup) { st.setup.goal = value; return true; }
       if (!st.form) return false;
       if (id === 'gg-date') { if (/^\d{4}-\d\d-\d\d$/.test(value) && value !== st.form.date && value <= todayKey()) { st.form = fill(value, st.form.unit); host.focus(['#gg-date']); render(true); } return true; }
@@ -212,8 +218,9 @@
       var v = btn && btn.getAttribute ? btn.getAttribute('data-v') : null;
       if (a === 'gg-open') { open(); return true; }
       if (!st.open) return false;
+      if (wk && a.indexOf('gg-p-') === 0) return wk.act(a, v);
       if (a === 'gg-close') close();
-      else if (a === 'gg-back') home();
+      else if (a === 'gg-back') { if (wk && wk.isOpen()) back(); else home(); }
       else if (a === 'gg-who') { st.who = v; host.focus(['[data-act="gg-who"][data-v="' + v + '"]']); render(true); }
       else if (a === 'gg-setup') { st.setup = null; go('setup'); }
       else if (a === 'gg-group') { if (!st.setup) setupModel(); var g = st.setup.groups, i = g.indexOf(v); if (i >= 0) g.splice(i, 1); else g.push(v); host.focus(['[data-act="gg-group"][data-v="' + v + '"]']); render(true); }
@@ -235,7 +242,9 @@
       return true;
     }
 
-    return { tick: tick, stop: stop, open: open, close: close, back: back, isOpen: function () { return st.open; }, entryModel: entryModel, screenHtml: screenHtml, input: input, act: act, _st: function () { return st; } };
+    /** 앱 첫 화면의 한 줄에서 바로 계획으로 */
+    function openPlan() { if (!st.open) open(); if (wk) wk.act('gg-p-open', null); }
+    return { openPlan: openPlan, bandHtml: function () { return wk ? wk.bandHtml() : ''; }, tick: tick, stop: stop, open: open, close: close, back: back, isOpen: function () { return st.open; }, entryModel: entryModel, screenHtml: screenHtml, input: input, act: act, _st: function () { return st; } };
   }
   RT.appGauge = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);

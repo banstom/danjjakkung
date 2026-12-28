@@ -65,3 +65,46 @@
 .gg-two { display: flex; gap: 10px; margin-top: 14px; }
 .gg .gg-warn { color: var(--warn); }
 .gg-chip:focus-visible, .gg-day:focus-visible, .gg-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 운동 계획 (docs/gauge/workout.md) */
+.gg .pl-card { display: block; width: 100%; box-sizing: border-box; padding: 16px; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pl-card b, .pl-h { display: block; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; }
+.pl-ds { display: block; font-size: 13px; line-height: 1.5; font-weight: 400; color: var(--sub); word-break: keep-all; overflow-wrap: anywhere; }
+.pl-go { display: block; margin-top: 10px; font-size: 15px; font-weight: 700; color: var(--tint-text); }
+.pl-mini { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+.pl-mini span { padding: 6px 0; border-radius: 8px; background: var(--raised); font-size: 14px; line-height: 1.3; text-align: center; }
+.pl-mini .is-on { background: var(--primary); color: var(--on-primary); }
+.pl-mini i { font-size: 12px; font-style: normal; }
+.pl-band { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: var(--tint); color: var(--tint-text); font: inherit; text-align: left; cursor: pointer; }
+.pl-band span { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; word-break: keep-all; }
+.pl-band b { flex: none; font-size: 13px; }
+.pl-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 14px; }
+.pl-week button { display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 76px; padding: 6px 0; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.pl-week small { font-size: 12px; color: var(--sub); }
+.pl-week b { font-size: 18px; line-height: 1.2; }
+.pl-week .is-long { font-size: 13px; white-space: nowrap; }
+.pl-week .is-rest { background: var(--raised); }
+.pl-week [aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.pl-week [aria-pressed="true"] small { color: inherit; }
+.pl-top { padding: 14px 0 10px; }
+.pl-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 13px 0; border-width: 0 0 1px; border-style: solid; border-color: var(--divider); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pl-row:last-child, .pl-meal:last-child { border-bottom: 0; }
+.pl-row:disabled, .pl-row--plain { cursor: default; }
+.pl-row:disabled .gg-check { opacity: .4; }
+.pl-row[aria-pressed="true"] .gg-check { background: var(--primary); color: var(--on-primary); }
+.pl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pl-nm { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.pl-nm b { flex: none; max-width: 50%; }
+.pl-row[aria-pressed="true"] .pl-nm span { text-decoration: line-through; color: var(--sub); }
+.pl-meal { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--divider); font-size: 15px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.pl-meal b { color: var(--tint-text); }
+.gg .pl-para { padding: 12px 0; font-size: 15px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+.pl-tip { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pl-tip .text-btn { flex: none; color: inherit; }
+.pl-ask .gg-day { min-height: 64px; }
+.pl-rec { padding: 2px 6px; background: var(--primary); color: var(--on-primary); font-size: 12px; }
+.gg .pl-rest { min-height: 48px; }
+.pl-add { color: var(--tint-text); font-weight: 700; }
+.pl-err { margin: 8px 4px 0 !important; }
+.pl-text { height: 52vh; min-height: 260px; margin-top: 14px; box-sizing: border-box; width: 100%; font-size: 16px; line-height: 1.6; resize: vertical; }
+:is(.pl-card, .pl-band, .pl-row, .pl-week button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

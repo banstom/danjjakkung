@@ -784,6 +784,42 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 운동 계획 (docs/gauge/workout.md): workout/{uid} 계획 — 둘 다 읽고 고친다
+    //   workout/{uid}/weeks/{월요일} 체크 · 옮긴 것 — 본인만 읽고 쓴다 (짝꿍도 못 읽음)
+    //   workoutShare/{uid} = 운동을 마친 마지막 날짜 하나만. 둘 다 읽고 본인만 쓴다
+    function workDay(v) { return v is int && v >= -1 && v <= 6; }
+    function workPlace(p) {
+      return p is map && p.keys().hasOnly(['A', 'B', 'C']) && workDay(p.get('A', 0)) && workDay(p.get('B', 0)) && workDay(p.get('C', 0));
+    }
+    function validWorkoutWeek(d) {
+      return d.keys().hasOnly(['done', 'fin', 'place', 'core', 'cardio', 'undo', 'updatedAt']) && d.updatedAt == request.time
+        && d.done is list && d.done.size() <= 200 && d.fin is list && d.fin.size() <= 3 && d.fin.hasOnly(['A', 'B', 'C'])
+        && workPlace(d.place) && d.core is map && d.core.keys().hasOnly(['0', '1', '2', '3', '4', '5', '6'])
+        && (d.cardio == null || (d.cardio is map && d.cardio.keys().hasOnly(['d', 'n']) && d.cardio.d in [5, 6] && d.cardio.n is string && d.cardio.n.size() <= 80))
+        && (d.undo == null || (d.undo is map && d.undo.keys().hasOnly(['at', 'place']) && workDay(d.undo.at) && workPlace(d.undo.place)));
+    }
+    function isMonday(v) { let p = v.split('-'); return timestamp.date(int(p[0]), int(p[1]), int(p[2])).dayOfWeek() == 1; }
+    match /workout/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMember() && exists(/databases/$(database)/documents/members/$(uid))
+        && request.resource.data.keys().hasOnly(['from', 'to', 'secs', 'updatedBy', 'updatedAt'])
+        && (request.resource.data.from == '' || isDate(request.resource.data.from)) && (request.resource.data.to == '' || isDate(request.resource.data.to))
+        && request.resource.data.secs is list && request.resource.data.secs.size() >= 1 && request.resource.data.secs.size() <= 16
+        && request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+      match /weeks/{monday} {
+        allow read: if isMember() && request.auth.uid == uid;
+        allow create, update: if isMember() && request.auth.uid == uid && isDate(monday) && isMonday(monday) && notFuture(monday) && validWorkoutWeek(request.resource.data);
+        allow delete: if false;
+      }
+    }
+    match /workoutShare/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMember() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['date', 'updatedAt'])
+        && (request.resource.data.date == '' || (isDate(request.resource.data.date) && notFuture(request.resource.data.date))) && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // 월말 · 연말결산 (docs/recap): recaps/<YYYY-MM | YYYY> — 서버 함수(monthlyRecap)만 쓴다. 둘 다 읽기만
     match /recaps/{key} {
       allow read: if isMember();

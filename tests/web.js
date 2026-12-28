@@ -255,6 +255,8 @@ async function open(browser, name, opts = {}) {
       if (d.updatedBy !== uid || d.code !== p.split('/')[1]) throw new Error('permission-denied'); }
     // 단짝 성장판: 기록 · 설정 · 공개 값 모두 본인만 씀
     if (/^gauge(Share)?\//.test(p) && p.split('/')[1] !== uid) throw new Error('permission-denied');
+    // 운동 계획: 계획은 둘 다 · 체크와 완료 날짜는 본인만
+    if ((/^workout\/[^/]+\/weeks\//.test(p) || p.startsWith('workoutShare/')) && p.split('/')[1] !== uid) throw new Error('permission-denied');
     // 교환 쪽지: 내 쪽지 칸만 · 지우기 없음 / 그날 질문 지우기 없음
     if (/^qdays\/[^/]+\/a\//.test(p)) { if (p.split('/')[3] !== uid || d === null) throw new Error('permission-denied'); }
     if (/^qdays\/[^/]+$/.test(p) && d === null) throw new Error('permission-denied');

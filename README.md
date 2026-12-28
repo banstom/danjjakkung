@@ -24,6 +24,7 @@ GitHub Pages(사이트) + Firebase(로그인 · 기록 저장)로 돌아가고, 
 | `js/todos.js` `js/schedule.js` `js/cats.js` | 할 일 · 시간표 · 시간표 카테고리(둘이 같이 쓰는 목록) 계산 |
 | `js/review.js` `js/view-review.js` | 돌아보기 탭 — 주 · 달 동안 함께 해낸 것 계산 · 그리기 (목업 `design/mockups/01-review`) |
 | `js/gauge.js` `js/view-gauge.js` `js/app-gauge.js` | 단짝 성장판 — 운동 성과 지표(줄자 · 인바디 · 슈팅 성공률) 계산 · 그리기 · 화면 상태 (명세 `docs/gauge/spec.md`) |
+| `js/workout.js` `js/view-workout.js` `js/app-workout.js` | 단짝 성장판 · 운동 계획 — 한 주 자리 · 옮기기 계산 · 그리기 · 화면 상태 (명세 `docs/gauge/workout.md`). 계획 내용은 저장소에 적지 않고 앱에서 적는다 |
 | `js/store.js` | Firestore 읽기 · 쓰기 |
 | `js/firebase.js` `js/firebase-config.js` | Firebase 연결 · 로그인 |
 | `js/app.js` | 상태 · 버튼 · 알림 |

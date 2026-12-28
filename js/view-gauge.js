@@ -17,7 +17,7 @@
 
   /** 전체 탭 입구 (가로 한 칸) — 수치는 쓰지 않는다 */
   function entry(m) {
-    var line = m.off ? '저장 규칙 배포 뒤에 열려요' : m.partnerDate ? m.pname + ' 님이 ' + day(m.partnerDate) + ' 기록을 보여 줬어요' : m.mineDate ? '내 마지막 기록 ' + day(m.mineDate) : '운동이 잘 되고 있는지 숫자로 남겨요';
+    var line = m.off ? '저장 규칙 배포 뒤에 열려요' : m.workout ? m.workout : m.partnerDate ? m.pname + ' 님이 ' + day(m.partnerDate) + ' 기록을 보여 줬어요' : m.mineDate ? '내 마지막 기록 ' + day(m.mineDate) : '운동이 잘 되고 있는지 숫자로 남겨요';
     return '<button type="button" class="card afeat__card gg-entry" data-act="gg-open" aria-label="' + esc(NAME + ' · ' + line) + '"><span class="afeat__nm">' + NAME + '</span><span class="afeat__ds">' + esc(line) + '</span></button>';
   }
 
@@ -66,13 +66,13 @@
     var body = m.off ? '<div class="card gg-empty"><p>기록을 불러오지 못했어요 · 저장 규칙 배포 전이거나 연결이 끊겼어요</p></div>'
       : m.loading ? '<div class="card gg-empty" aria-busy="true"><p>불러오는 중…</p></div>' : m.who === 'me' ? mine(m.mine) : theirs(m.theirs);
     return '<div class="mscreen gg">' + bar(NAME, 'gg-close', '전체로 돌아가기') +
-      whoSeg(m) + body + '</div>';
+      whoSeg(m) + (m.plan || '') + body + '</div>';
   }
 
   /** 처음 · 바꾸기: 목표와 기록할 것 */
   function setup(m) {
     return '<div class="mscreen gg">' + bar(m.first ? NAME : '목표 · 지표', m.first ? 'gg-close' : 'gg-back', m.first ? '전체로 돌아가기' : '돌아가기') +
-      (m.first ? whoSeg({ who: 'me', meName: m.meName, pname: m.pname }) + '<p class="gg-lead">어떤 운동을 했는지보다, 운동이 잘 되고 있는지를 숫자로 남기는 곳이에요. 내 목표에 맞는 것만 골라요.</p>' : '') +
+      (m.first ? whoSeg({ who: 'me', meName: m.meName, pname: m.pname }) + '<p class="gg-lead">어떤 운동을 했는지보다, 운동이 잘 되고 있는지를 숫자로 남기는 곳이에요. 내 목표에 맞는 것만 골라요.</p>' + (m.plan || '') : '') +
       '<label class="field"><span class="field__label">내 목표 (' + esc(m.pname) + ' 님에게도 보여요)</span><input id="gg-goal" class="field__input" type="text" maxlength="' + G.GOAL_MAX + '" autocomplete="off" placeholder="예: 축구 더 잘하기" value="' + esc(m.goal) + '"></label>' +
       '<p class="field__label gg-lab">기록할 것</p><div class="gg-picks">' + m.groups.map(function (g) {
         return '<button type="button" class="card gg-pick" data-act="gg-group" data-v="' + g.id + '" aria-pressed="' + g.on + '"><span class="gg-check" aria-hidden="true">' + (g.on ? '✓' : '') + '</span><span><b>' + esc(g.name) + '</b><small>' + esc(g.ds) + '</small></span></button>';
@@ -117,7 +117,7 @@
       (m.hasOld ? '<button type="button" class="text-btn gg-del" data-act="gg-withdraw" aria-pressed="' + m.withdraw + '">' + (m.withdraw ? '전에 보여 준 기록도 거둬요 · 취소' : '전에 보여 준 기록도 거두기') + '</button>' : '') + '</div>';
   }
 
-  var api = { NAME: NAME, entry: entry, home: home, setup: setup, form: form, share: share };
+  var api = { NAME: NAME, esc: esc, bar: bar, day: day, entry: entry, home: home, setup: setup, form: form, share: share };
   root.RT = root.RT || {};
   root.RT.viewGauge = api;
   if (NODE) module.exports = api;

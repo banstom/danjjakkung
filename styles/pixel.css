@@ -137,6 +137,11 @@
 [data-skin="pixel"] :is(.gg-row, .gg-sh, .gg-day):not(:last-child) { border-bottom: 0; background-image: linear-gradient(90deg, var(--sh) 50%, transparent 50%); background-size: 6px 3px; background-repeat: repeat-x; background-position: bottom; }
 [data-skin="pixel"] .gg > .card, [data-skin="pixel"] .gg-main { margin-top: 20px; }
 [data-skin="pixel"] .gg > .asec + .card { margin-top: 4px; }
+[data-skin="pixel"] .pl-week { gap: 2px; }
+[data-skin="pixel"] .pl-week button { margin: 2px; border-radius: 0; box-shadow: var(--px-frame-2); }
+[data-skin="pixel"] .pl-mini span { border-radius: 0; }
+[data-skin="pixel"] .pl-band { margin-left: 3px; margin-right: 3px; width: calc(100% - 6px); border-radius: 0; box-shadow: var(--px-frame); }
+[data-skin="pixel"] :is(.pl-row, .pl-meal):not(:last-child) { border-bottom: 0; background-image: linear-gradient(90deg, var(--sh) 50%, transparent 50%); background-size: 6px 3px; background-repeat: repeat-x; background-position: bottom; }
 
 /* ── 글씨 크기 표 (scripts/pixel-fonts.py 가 만듦 — 손으로 고치지 않기) ── */
 [data-skin="pixel"]:not([data-font="plain"]) body { font-size: 15px; font-family: var(--px-font-14); }
@@ -830,4 +835,19 @@
 [data-skin="pixel"]:not([data-font="plain"]) .gg-err { font-size: 12px; font-family: var(--px-font-11); }
 [data-skin="pixel"]:not([data-font="plain"]) .gg-tip { font-size: 15px; font-family: var(--px-font-14); }
 [data-skin="pixel"]:not([data-font="plain"]) .gg-confirm { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-card b, [data-skin="pixel"]:not([data-font="plain"]) .pl-h { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-ds { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-go { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-mini span { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-mini i { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-band span { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-band b { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-week small { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-week b { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-week .is-long { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-nm { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-meal { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg .pl-para { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-rec { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pl-text { font-size: 15px; font-family: var(--px-font-14); }
 /* ── 글씨 크기 표 끝 ── */
