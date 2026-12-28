@@ -21,6 +21,7 @@ function prefsOf(doc) {
   return { partner: n.partner !== false, remindAt: typeof n.remindAt === 'string' ? n.remindAt : null, hide: n.hide === true, weekly: !(doc && doc.weekly === false),
     todo: !(doc && doc.todoNotify === false), // 함께 할 일 알림 (v38, users.todoNotify — 없으면 켬)
     miss: !(doc && doc.missNotify === false), // 아침 8시 어제 놓친 루틴 알림 (v41, users.missNotify — 없으면 켬)
+    due: !(doc && doc.dueNotify === false), // 아침 9시 오늘까지인 할 일 알림 (v93, users.dueNotify — 없으면 켬)
     map: !(doc && doc.mapNudge === false), // 단짝 지도 새 방문 알림 (v54, users.mapNudge — 없으면 켬)
     focusStart: !(doc && doc.focusStart === false), // 짝꿍 집중 시작 알림 (F2, users.focusStart — 없으면 켬)
     focusCall: !(doc && doc.focusCall === false) }; // 같이 하자 받기 (F2, users.focusCall — 없으면 켬)
@@ -116,6 +117,20 @@ function todoMessage({ type, who, title, hide }) {
   return { title: TITLE, body: hide || !name ? head : `${head} · ${name}` };
 }
 
+/** 아침 9시 (v93): 기한이 오늘이고 아직 안 끝낸 할 일 중 이 사람이 할 것 — 내 할 일 + 함께 할 일, 만든 순 */
+function dueTodosFor({ todos, uid, today }) {
+  return (todos || []).filter((t) => t && t.due === today && t.done !== true && (t.scope === uid || t.scope === 'together'))
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+}
+/** 오늘까지인 할 일 문구 (없으면 null) */
+function dueTodoMessage({ todos, hide }) {
+  if (!todos || !todos.length) return null;
+  if (hide) return { title: TITLE, body: `📌 오늘까지 해야 할 일이 ${todos.length}개 있어요` };
+  const names = todos.map((t) => (typeof t.title === 'string' && t.title.trim().slice(0, 40)) || '할 일');
+  if (names.length === 1) return { title: TITLE, body: `📌 「${names[0]}」 오늘까지 해야 돼요` };
+  return { title: TITLE, body: `📌 오늘까지 해야 할 일이 ${names.length}개 있어요 · ${names.join(', ')}` };
+}
+
 /** 단짝 지도 (v54): places 문서가 바뀌었을 때 새로 생긴 방문 → [{ id, createdBy }] (전에 없던 id 만, 만든 사람이 있는 것만) */
 function newVisits(before, after) {
   const had = new Set(((before && before.visits) || []).map((v) => v && v.id));
@@ -196,4 +211,4 @@ function weeklyMessage({ allDays, together }) {
   return { title: TITLE, body: '📅 이번 주도 수고했어요 · 한 주를 돌아볼까요?' };
 }
 
-module.exports = { focusEvents, focusStartMessage, focusCallMessage, focusLongMessage, focusCloseMessage, newVisits, mapMessage, TITLE, kstParts, addDays, prefsOf, checkMessage, activeOn, aliveOn, restOn, dueRemind, remindMessage, kungMessage, cleanRoutines, allDoneDays, weeklyMessage, todoMessage, whenOf, dueAt, dueMorning, atMessage, missMessage };
+module.exports = { focusEvents, focusStartMessage, focusCallMessage, focusLongMessage, focusCloseMessage, newVisits, mapMessage, TITLE, kstParts, addDays, prefsOf, checkMessage, activeOn, aliveOn, restOn, dueRemind, remindMessage, kungMessage, cleanRoutines, allDoneDays, weeklyMessage, todoMessage, dueTodosFor, dueTodoMessage, whenOf, dueAt, dueMorning, atMessage, missMessage };

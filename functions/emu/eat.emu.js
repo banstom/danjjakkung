@@ -176,5 +176,15 @@ test('U1 users: 출출 쿠키 · 교환 쪽지 설정 칸', async () => {
   await assertFails(setDoc(doc(as(ME), 'users', ME), { eatDrawN: 4 }, { merge: true }));
   await assertFails(setDoc(doc(as(ME), 'users', ME), { eatDrawWho: 'x' }, { merge: true }));
 });
+test('U2 users: 오늘까지인 할 일 알림 스위치 (v93) — 칸이 다 찬 문서에서도 켜고 끔 · 이상한 값 · 남의 것은 막힘', async () => {
+  const ids = ['soft-pastel', 'cosmic-dream', 'ocean-breeze', 'forest-diary', 'winter-snack', 'merry-xmas', 'new-york', 'cinema'];
+  const colors = Object.fromEntries(ids.map((id) => [id, { self: '#B49AD8', partner: '#7FC5C0' }]));
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users', ME), { notify: { partner: true, remindAt: '21:00', hide: false }, colors, weekly: true, recap: true, todoNotify: true,
+    missNotify: true, mapNudge: true, routineView: 'time', reviewMonthView: 'card', qRemind: true, qPartner: true, eatDrawN: 3, eatDrawWho: 'all', eatSeenAt: 1, focusMode: 'loose', focusStart: true, focusCall: true }));
+  await assertSucceeds(setDoc(doc(as(ME), 'users', ME), { dueNotify: false }, { merge: true }));
+  await assertSucceeds(setDoc(doc(as(ME), 'users', ME), { dueNotify: true }, { merge: true }));
+  await assertFails(setDoc(doc(as(ME), 'users', ME), { dueNotify: 'x' }, { merge: true }));
+  await assertFails(setDoc(doc(as(HER), 'users', ME), { dueNotify: false }, { merge: true }));
+});
 // deleteField 는 앞으로 쓸 때를 위해 불러 둠 (마음에 남아요 끄기는 question.emu.js)
 void deleteField;

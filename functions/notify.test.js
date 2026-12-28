@@ -7,8 +7,8 @@ test('한국 시간: UTC 15:10 = 다음 날 00:10', () => {
   assert.deepStrictEqual(N.kstParts(new Date('2026-10-27T12:00:00Z')), { dateKey: '2026-10-27', hhmm: '21:00' });
 });
 test('설정 기본값', () => {
-  assert.deepStrictEqual(N.prefsOf(null), { partner: true, remindAt: null, hide: false, weekly: true, todo: true, miss: true, map: true, focusStart: true, focusCall: true });
-  assert.deepStrictEqual(N.prefsOf({ notify: { partner: false, remindAt: '21:30', hide: true } }), { partner: false, remindAt: '21:30', hide: true, weekly: true, todo: true, miss: true, map: true, focusStart: true, focusCall: true });
+  assert.deepStrictEqual(N.prefsOf(null), { partner: true, remindAt: null, hide: false, weekly: true, todo: true, miss: true, due: true, map: true, focusStart: true, focusCall: true });
+  assert.deepStrictEqual(N.prefsOf({ notify: { partner: false, remindAt: '21:30', hide: true } }), { partner: false, remindAt: '21:30', hide: true, weekly: true, todo: true, miss: true, due: true, map: true, focusStart: true, focusCall: true });
 });
 test('짝꿍 체크 문구: 오늘 · 어제만, 숨김', () => {
   const r = { name: '스쿼트 100개' };
@@ -49,6 +49,26 @@ test('함께 할 일 알림 (v38): 문구 · 숨기기 · 설정 기본은 켬',
   assert.strictEqual(N.todoMessage({ type: 'add', who: '준민', title: '' }).body, '📝 준민 님이 함께 할 일을 추가했어요');
   assert.strictEqual(N.prefsOf({ todoNotify: false }).todo, false);
   assert.strictEqual(N.prefsOf({ notify: { partner: true } }).todo, true);
+});
+test('오늘까지인 할 일 (v93): 내 것 + 함께 · 안 끝낸 것만 · 문구 · 숨기기 · 설정 기본은 켬', () => {
+  const today = '2026-12-29';
+  const todos = [
+    { scope: 'jm', title: '책 반납', due: today, done: false, createdAt: '2026-12-02' },
+    { scope: 'together', title: ' 장보기 ', due: today, done: false, createdAt: '2026-12-01' },
+    { scope: 'dj', title: '다진 일', due: today, done: false },
+    { scope: 'jm', title: '끝낸 일', due: today, done: true },
+    { scope: 'jm', title: '내일 일', due: '2026-12-30', done: false },
+    { scope: 'jm', title: '지난 일', due: '2026-12-28', done: false },
+    { scope: 'jm', title: '기한 없음', due: null, done: false }
+  ];
+  const mine = N.dueTodosFor({ todos, uid: 'jm', today });
+  assert.deepStrictEqual(mine.map((t) => t.title.trim()), ['장보기', '책 반납']);
+  assert.deepStrictEqual(N.dueTodosFor({ todos, uid: 'dj', today }).map((t) => t.title.trim()).sort(), ['다진 일', '장보기']);
+  assert.strictEqual(N.dueTodoMessage({ todos: [] }), null);
+  assert.strictEqual(N.dueTodoMessage({ todos: [mine[1]] }).body, '📌 「책 반납」 오늘까지 해야 돼요');
+  assert.strictEqual(N.dueTodoMessage({ todos: mine }).body, '📌 오늘까지 해야 할 일이 2개 있어요 · 장보기, 책 반납');
+  assert.strictEqual(N.dueTodoMessage({ todos: mine, hide: true }).body, '📌 오늘까지 해야 할 일이 2개 있어요');
+  assert.strictEqual(N.prefsOf({ dueNotify: false }).due, false);
 });
 test('쉬기 (v38): 쉬는 날은 하고 있는 루틴이 아니다 (저녁 알림 · 꿍)', () => {
   const r = { key: 'run', owner: 'jm', start: '2026-11-01', end: null, rest: [{ from: '2026-11-05', to: '2026-11-07' }, { from: '2026-11-20', to: null }, { from: 'x' }] };

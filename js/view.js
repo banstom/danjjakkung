@@ -87,6 +87,7 @@
       '<div class="nrow"><div class="nrow__text"><label class="nrow__title" for="nt-remind">저녁 미완료 알림</label><span class="nrow__desc">이 시간까지 내 루틴을 체크하지 않았으면 알려 줘요</span></div>' +
       '<select id="nt-remind" class="nselect"' + (off ? ' disabled' : '') + '>' + opts + '</select></div>' +
       switchRow('pref-miss', p.miss !== false, '아침에 어제 놓친 루틴 알려 주기', '어제 못 한 내 루틴이 있으면 아침 8시에 알려 줘요 · 이틀 연속은 안 놓치게', off) +
+      switchRow('pref-due', p.due !== false, '오늘까지인 할 일 알림', '기한이 오늘인 할 일이 남아 있으면 아침 9시에 알려 줘요 · 함께 할 일도', off) +
       switchRow('pref-todo', p.todo !== false && p.partner, '함께 할 일 알림', '짝꿍이 함께 할 일을 추가하거나 끝내면 알려 줘요' + (p.partner ? '' : ' · 짝꿍 알림을 켜야 와요'), off || !p.partner) +
       switchRow('pref-fstart', p.fstart !== false, '짝꿍 집중 시작 알림', '짝꿍이 집중을 시작하면 알려 줘요 · 누르면 집중 탭', off) +
       switchRow('pref-fcall', p.fcall !== false, '「같이 하자」 알림', '짝꿍이 「같이 하자」를 누르면 알려 줘요', off) +

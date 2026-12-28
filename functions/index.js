@@ -5,6 +5,7 @@
    - onPing         : 앱의 「테스트 알림 보내기」
    - weeklyReview   : 일요일 밤 9시, 이번 주 「모두 해낸 날 · 함께 끝낸 일」을 알리고 누르면 돌아보기 탭 (v37)
    - onTodoCreated · onTodoUpdated : 함께 할 일이 생기거나 끝나면 짝꿍에게 (v38, 누르면 할 일 탭)
+   - todoDueMorning : 매일 아침 9시, 기한이 오늘인 안 끝낸 할 일(내 것 + 함께)을 알림 (v93, users.dueNotify=false 면 안 보냄, 누르면 할 일 탭)
    - routineClock   : 15분마다 (v41) — 루틴에 정해 둔 시각 알림(아직 안 했으면), 아침 8시 「어제 못 한 루틴」 알림
    - onPlaceWritten : 단짝 지도에 새 방문이 저장되면 만든 사람이 아닌 쪽에게 「별점을 남겨 주세요」 (v54, 누르면 그 지역 시트)
    - monthlyRecap   : 매달 1일 03:00 지난달 결산(1월 1일엔 작년 한 해도) → recaps/{key} (docs/recap)
@@ -172,6 +173,24 @@ exports.onTodoUpdated = onDocumentUpdated('todos/{id}', async (event) => {
   const before = event.data && event.data.before.data(), after = event.data && event.data.after.data();
   if (!before || !after || before.done === true || after.done !== true) return; // 안 끝남 → 끝남 일 때만
   await todoNotify(event.params.id, 'done', after, after.doneBy);
+});
+
+// 오늘까지인 할 일 (v93): 매일 아침 9시, 사람마다 한 번. 함께 할 일은 둘 다에게
+exports.todoDueMorning = onSchedule({ schedule: '0 9 * * *', timeZone: 'Asia/Seoul' }, async () => {
+  const { dateKey } = N.kstParts(new Date());
+  const todos = (await db.collection('todos').where('due', '==', dateKey).get()).docs.map((d) => d.data());
+  if (!todos.length) return;
+  for (const m of (await db.collection('members').get()).docs) {
+    try {
+      const pf = await prefsFor(m.id);
+      if (!pf.due) continue;
+      const msg = N.dueTodoMessage({ todos: N.dueTodosFor({ todos, uid: m.id, today: dateKey }), hide: pf.hide });
+      if (!msg || !(await once(`due_${m.id}_${dateKey}`))) continue;
+      await sendTo(m.id, msg, 'due', `due-${dateKey}`, TODO_URL);
+    } catch (e) {
+      logger.error('오늘까지인 할 일 알림 실패', { uid: m.id, err: String(e) });
+    }
+  }
 });
 
 // 루틴 시계 (v41): 15분마다. ① 아침 8시 — 어제 해야 했는데 안 한 내 루틴이 있으면 (하루 한 번, users.missNotify 끄면 안 옴)

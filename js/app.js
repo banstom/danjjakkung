@@ -62,6 +62,7 @@
     reviewMonthView: null, // 돌아보기 달 보기 모양 (users/<uid>.reviewMonthView, v54) — card | strip | null(아직 안 고름 → 루틴 수로)
     routineView: 'time', // 루틴 묶어 보기 (users/<uid>.routineView, v44) — time | kind | manual
     missNotifyOn: true,  // 아침 8시 어제 놓친 루틴 알림 (users/<uid>.missNotify, 없으면 켬, v41)
+    dueNotifyOn: true,   // 아침 9시 오늘까지인 할 일 알림 (users/<uid>.dueNotify, 없으면 켬, v93)
     prefsReady: false,
     push: { busy: false, error: '', info: '' },
     toast: '',
@@ -253,7 +254,7 @@
     'routine-view': 'data-v', 'pick-kind': 'data-v', 'rt-order': null, 'rt-order-done': null, 'rt-move': 'data-key',
     'when-mode': 'data-v', 'when-cue': 'data-v', 'when-remind': null, 'when-clear-at': null,
     'rest-open': null, 'rest-from': 'data-v', 'rest-until': 'data-v', 'rest-save': null, 'rest-cancel': null, 'wake-routine': 'data-key',
-    'open-notify': null, 'close-notify': null, 'open-theme': null, 'close-theme': null, 'pick-theme': 'data-key', 'theme-mode': 'data-v', 'theme-font': 'data-v', 'theme-group': 'data-v', 'pick-color': 'data-key', 'reset-colors': null, 'push-on': null, 'push-off': null, 'push-test': null, 'pref-partner': null, 'pref-hide': null, 'pref-weekly': null, 'pref-todo': null, 'pref-map': null, 'pref-miss': null, 'pref-fstart': null, 'pref-fcall': null, 'rt-focus': 'data-v', 'rt-fcat': 'data-v', 'rt-fmin': 'data-v', 'send-kung': null, 'open-grow': null, 'close-grow': null, 'open-quest': null,
+    'open-notify': null, 'close-notify': null, 'open-theme': null, 'close-theme': null, 'pick-theme': 'data-key', 'theme-mode': 'data-v', 'theme-font': 'data-v', 'theme-group': 'data-v', 'pick-color': 'data-key', 'reset-colors': null, 'push-on': null, 'push-off': null, 'push-test': null, 'pref-partner': null, 'pref-hide': null, 'pref-weekly': null, 'pref-todo': null, 'pref-map': null, 'pref-miss': null, 'pref-due': null, 'pref-fstart': null, 'pref-fcall': null, 'rt-focus': 'data-v', 'rt-fcat': 'data-v', 'rt-fmin': 'data-v', 'send-kung': null, 'open-grow': null, 'close-grow': null, 'open-quest': null,
     tab: 'data-tab', 'todo-toggle': 'data-id', 'todo-focus': 'data-id', 'todo-edit': 'data-id', 'todo-more': 'data-key', 'todo-donelist': 'data-key', 'todo-add': 'data-key',
     'todo-due': 'data-v', 'todo-cancel': null, 'todo-delete': null, 'sched-mode': 'data-mode', 'sched-day': 'data-day', 'sched-open-day': null, 'sched-week': 'data-dir',
     'sched-thisweek': null, 'event-add': null, 'event-open': 'data-at', 'event-edit': null, 'event-cancel': null, 'event-delete': null, 'ev-skip': 'data-v', 'ev-unskip': 'data-v',
@@ -679,6 +680,7 @@
     else if (act === 'pref-fstart') setFocusPref('focusStart', 'focusStartOn', !state.focusStartOn);
     else if (act === 'pref-fcall') setFocusPref('focusCall', 'focusCallOn', !state.focusCallOn);
     else if (act === 'pref-miss') setMissNotify(!state.missNotifyOn);
+    else if (act === 'pref-due') setDueNotify(!state.dueNotifyOn);
     else if (act === 'open-grow') { state.growOpen = true; state.sheetEntering = true; focusAfter = ['[data-act="close-grow"]']; focusInSheet = true; render(true); }
     else if (act === 'close-grow') closeGrow();
     else if (act === 'open-quest') openLook('week');
@@ -2153,7 +2155,7 @@
   var REMIND_TIMES = [];
   for (var hh = 17; hh <= 23; hh++) { REMIND_TIMES.push((hh < 10 ? '0' : '') + hh + ':00', (hh < 10 ? '0' : '') + hh + ':30'); }
   var DEFAULT_PREFS = { partner: true, remindAt: null, hide: false };
-  function currentPrefs() { return Object.assign({}, DEFAULT_PREFS, state.prefs || {}, { qRemind: !(state.userDoc && state.userDoc.qRemind === false), qPartner: !(state.userDoc && state.userDoc.qPartner === false), weekly: state.weeklyOn, recap: state.recapOn, todo: state.todoNotifyOn, miss: state.missNotifyOn, map: state.mapNudgeOn, fstart: state.focusStartOn, fcall: state.focusCallOn }); }
+  function currentPrefs() { return Object.assign({}, DEFAULT_PREFS, state.prefs || {}, { qRemind: !(state.userDoc && state.userDoc.qRemind === false), qPartner: !(state.userDoc && state.userDoc.qPartner === false), weekly: state.weeklyOn, recap: state.recapOn, todo: state.todoNotifyOn, miss: state.missNotifyOn, due: state.dueNotifyOn, map: state.mapNudgeOn, fstart: state.focusStartOn, fcall: state.focusCallOn }); }
   function notifyModel() {
     var P = RT.push;
     return {
@@ -4063,6 +4065,12 @@
     state.missNotifyOn = on; render(true);
     store.saveFlag(state.uid, 'missNotify', on).catch(function () { state.missNotifyOn = before; pushFail('설정을 저장하지 못했어요. 잠시 뒤 다시 해 주세요'); });
   }
+  function setDueNotify(on) {
+    if (!store || !state.uid || !state.prefsReady) return;
+    var before = state.dueNotifyOn;
+    state.dueNotifyOn = on; render(true);
+    store.saveFlag(state.uid, 'dueNotify', on).catch(function () { state.dueNotifyOn = before; pushFail('설정을 저장하지 못했어요. 잠시 뒤 다시 해 주세요'); });
+  }
   function setFocusPref(field, key, on) {
     if (!store || !state.uid || !state.prefsReady) return;
     var before = state[key];
@@ -4676,6 +4684,7 @@
         state.recapOn = !(doc && doc.recap === false);
         state.todoNotifyOn = !(doc && doc.todoNotify === false);
         state.missNotifyOn = !(doc && doc.missNotify === false);
+        state.dueNotifyOn = !(doc && doc.dueNotify === false);
         state.mapNudgeOn = !(doc && doc.mapNudge === false);
         state.focusStartOn = !(doc && doc.focusStart === false);
         state.focusCallOn = !(doc && doc.focusCall === false);
