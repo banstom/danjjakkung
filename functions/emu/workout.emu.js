@@ -1,6 +1,7 @@
-// 운동 계획 보안 규칙 시험 W1~W5 (docs/gauge/workout.md — 에뮬레이터 필요, bash scripts/emu-rules.sh)
+// 운동 계획 보안 규칙 시험 W1~W6 (docs/gauge/workout.md — 에뮬레이터 필요, bash scripts/emu-rules.sh)
 'use strict';
 const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert');
 const { readFileSync } = require('node:fs');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
 const { doc, getDoc, setDoc, writeBatch, serverTimestamp, collection, collectionGroup, getDocs, deleteDoc } = require('firebase/firestore');
@@ -50,4 +51,18 @@ test('W5 앱이 쓰는 묶음(체크 + 완료한 날)이 통과한다', async ()
   b.set(doc(db, 'workout', D, 'weeks', MON), Object.assign({}, WEEK, { updatedAt: serverTimestamp() }));
   b.set(doc(db, 'workoutShare', D), { date: MON, updatedAt: serverTimestamp() });
   await assertSucceeds(b.commit());
+});
+test('W6 앱의 진짜 저장 함수: 두 기기가 같이 체크해도 둘 다 남고, 풀기 · 옮기기 · 되돌리기도 규칙을 통과한다', async () => {
+  const compat = require('firebase/compat/app').default || require('firebase/compat/app'); require('firebase/compat/firestore'); globalThis.firebase = compat;
+  const S = require('../../js/store.js'), W = require('../../js/workout.js'), one = S.createStore(as(D)), two = S.createStore(as(D));
+  const get = async () => (await getDoc(doc(as(D), 'workout', D, 'weeks', MON))).data();
+  const w0 = W.week({ done: ['A:x1'] }); await one.saveWorkoutWeek(D, MON, w0, null, null);
+  const a = W.week(w0), b = W.week(w0); a.done.push('A:x2'); a.fin.push('A'); a.place.A = 0; b.done.push('A:x3'); b.core[0] = ['xc']; b.cardio = { d: 5, n: '가' };
+  await Promise.all([one.saveWorkoutWeek(D, MON, a, w0, MON), two.saveWorkoutWeek(D, MON, b, w0, null)]);
+  let d = await get(); assert.deepEqual([d.done.slice().sort(), d.fin, d.place, d.core, d.cardio.n], [['A:x1', 'A:x2', 'A:x3'], ['A'], { A: 0 }, { 0: ['xc'] }, '가']);
+  assert.equal((await getDoc(doc(as(J), 'workoutShare', D))).data().date, MON);
+  const cur = W.week(d), off = W.week(d); off.done = ['A:x2']; off.fin = []; off.core = {}; off.cardio = null; off.place = { A: 2, B: 4, C: -1 }; off.undo = { at: 0, place: { A: 0 } };
+  await one.saveWorkoutWeek(D, MON, off, cur, ''); d = await get(); assert.deepEqual(W.week(d), off);
+  const back = W.week(off); back.place = back.undo.place; back.undo = null; await two.saveWorkoutWeek(D, MON, back, off, null); assert.deepEqual(W.week(await get()), back);
+  await two.saveWorkout(D, W.parseText('[A]\n가 | 3').plan, D); await one.saveWorkoutShare(D, '');
 });

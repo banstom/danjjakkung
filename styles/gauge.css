@@ -104,6 +104,8 @@
 .pl-ask .gg-day { min-height: 64px; }
 .pl-rec { padding: 2px 6px; background: var(--primary); color: var(--on-primary); font-size: 12px; }
 .gg .pl-rest { min-height: 48px; }
+.gg-day span, .gg-day small { min-width: 0; overflow-wrap: anywhere; }
+.gg-confirm p, .gg .asec, .gg-lead { overflow-wrap: anywhere; }
 .pl-add { color: var(--tint-text); font-weight: 700; }
 .pl-err { margin: 8px 4px 0 !important; }
 .pl-text { height: 52vh; min-height: 260px; margin-top: 14px; box-sizing: border-box; width: 100%; font-size: 16px; line-height: 1.6; resize: vertical; }

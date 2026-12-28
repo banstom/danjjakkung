@@ -39,7 +39,7 @@
   /** 내 한 주 */
   function work(m) {
     var h = week(m.cells, m.day), d = m.d;
-    if (m.miss) h += box(top(m.miss.title, '언제 할지 골라요. 안 고르면 주말 칸에 남겨 둬요.'), m.miss.options.map(choice).join('') + m.miss.did.map(function (x) { return btn('gg-day', 'did', '<span>' + esc(x.name) + '<span class="pl-ds">체크만 깜빡했을 때</span></span><span aria-hidden="true">›</span>', x.l); }).join(''), 'pl-ask');
+    if (m.miss) h += box(top(m.miss.title, '언제 할지 골라요. 안 고르면 ' + m.miss.auto + '.'), m.miss.options.map(choice).join('') + m.miss.did.map(function (x) { return btn('gg-day', 'did', '<span>' + esc(x.name) + '<span class="pl-ds">체크만 깜빡했을 때</span></span><span aria-hidden="true">›</span>', x.l); }).join(''), 'pl-ask');
     else if (m.tip) h += '<div class="gg-tip pl-tip"><span>' + esc(m.tip) + '</span>' + (m.canUndo ? btn('text-btn', 'undo', '되돌리기') : '') + '</div>';
     if (d.out) h += '<section class="card gg-empty"><h2 class="pl-h">' + esc(d.name) + '요일</h2><p>' + esc(m.period) + '</p></section>';
     else if (d.letter) {
@@ -50,7 +50,7 @@
       else if (d.resume) h += btn('ghost-btn gg-more pl-rest', 'resume', '이어서 할래요');
       if (d.pull) h += btn('ghost-btn gg-more pl-rest', 'pull', '오늘 할래요', d.letter);
       if (d.sunday) h += '<p class="gg-note">일요일에 웨이트를 하면 다음 날 월요일 A와 이어져요. 많이 뻐근하면 A는 화요일에 해요.</p>';
-    } else if (!d.cardio) h += '<section class="card gg-empty"><h2 class="pl-h">' + esc(d.name) + '요일 · ' + (d.missed ? '못 한 날' : '쉬는 날') + '</h2><p>' + esc(d.missed ? d.missed + '를 못 했어요. 괜찮아요, 이번 주 안에 채우면 돼요.' : m.hasCore ? '코어만 가볍게 해요.' : '푹 쉬어요.') + '</p></section>';
+    } else if (!d.cardio) h += '<section class="card gg-empty"><h2 class="pl-h">' + esc(d.name) + '요일 · ' + (d.missed ? '못 한 날' : '쉬는 날') + '</h2><p>' + esc(d.missed ? d.missed + '를 못 했어요. ' + (d.gone ? '괜찮아요, 다음 주에 다시 해요.' : '괜찮아요, 이번 주 안에 채우면 돼요.') : m.hasCore ? '코어만 가볍게 해요.' : '푹 쉬어요.') + '</p></section>';
     if (d.left) h += '<div class="gg-tip pl-tip"><span>웨이트 ' + esc(d.left.l) + '가 남았어요. ' + esc(d.left.text) + '</span>' + (d.left.pull ? btn('text-btn', 'pull', '오늘 할래요', d.left.l) : '') + '</div>';
     if (d.cardio) h += box(top(d.cardio.title, d.cardio.ds), d.cardio.rows.map(function (x) { return row('cardio', x.id, x, x.on, d.cardio.off); }).join(''));
     if (m.hasCore && !d.out) h += '<h2 class="asec">' + esc(W.KINDS.core) + '</h2>' + box('', d.core.map(function (x) { return row('core', x.id, x, x.on, d.future); }).join(''));
@@ -76,7 +76,7 @@
 
   /** 고치기: 묶음마다 목록 */
   function edit(m) {
-    return '<div class="mscreen gg">' + G.bar('계획 고치기', 'gg-back', '돌아가기') + '<p class="gg-lead">둘 다 고칠 수 있어요. 고치면 바로 저장돼요.' + (m.period ? ' 기간은 ' + esc(m.period) + '이에요.' : '') + '</p>' +
+    return '<div class="mscreen gg">' + G.bar('계획 고치기', 'gg-back', '돌아가기') + '<p class="gg-lead">둘 다 고칠 수 있어요. 고치면 바로 저장돼요.' + (m.period ? ' 기간: ' + esc(m.period) : '') + '</p>' +
       btn('ghost-btn gg-more', 'text', '글로 한꺼번에 고치기') + m.secs.map(function (s, i) {
         return '<h2 class="asec">' + esc(s.title) + '</h2>' + box('', s.items.map(function (x) { return btn('gg-day', 'item', '<span>' + esc(x.n) + '</span><small>' + esc(x.s || '') + '</small>', i + ':' + x.id, ' aria-label="' + esc(x.n + ' 고치기') + '"'); }).join('') +
           (s.full ? '' : btn('gg-day pl-add', 'item', '<span>＋ 추가</span>', i + ':', ' aria-label="' + esc(s.title + '에 추가') + '"')));

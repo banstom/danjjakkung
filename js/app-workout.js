@@ -9,7 +9,7 @@
     var st, unsub = [], weekUnsub = null;
     function reset() {
       // srv = 서버에서 마지막으로 받은 한 주. 저장 중(pending)에는 화면이 먼저 바뀐 week 를 보여 준다
-      st = { owner: null, off: false, plan: undefined, share: undefined, srvShare: '', monday: null, week: null, srv: undefined, pending: 0, view: null, tab: 'work', day: null, ask: false, form: null };
+      st = { owner: null, off: false, plan: undefined, srvPlan: undefined, share: undefined, srvShare: undefined, today: null, exists: false, monday: null, week: null, srv: undefined, pending: 0, view: null, tab: 'work', day: null, ask: false, form: null };
     }
     reset();
     function S() { return host.store(); }
@@ -29,15 +29,16 @@
       var o = ownerOf();
       if (o && st.owner !== o) {
         stop(); st.owner = o;
-        unsub.push(S().watchWorkout(o, function (d) { st.plan = W.clean(d); render(); }, fail));
-        unsub.push(S().watchWorkoutShare(o, function (d) { st.srvShare = d; if (!st.pending) st.share = d; render(); }, fail));
+        unsub.push(S().watchWorkout(o, function (d) { st.plan = st.srvPlan = W.clean(d); syncShare(); render(); }, fail));
+        unsub.push(S().watchWorkoutShare(o, function (d) { st.srvShare = d; if (!st.pending) st.share = d; syncShare(); render(); }, fail));
       }
       if (!mine()) return;
-      var w = W.weekOf(host.todayKey()).monday;
+      var key = host.todayKey(), w = W.weekOf(key).monday;
+      if (st.today !== key) { st.today = key; st.day = null; st.ask = false; } // 켜 둔 채 자정이 지나면 오늘로
       if (w === st.monday) return;
       if (weekUnsub) { try { weekUnsub(); } catch (e) {} }
-      st.monday = w; st.week = null; st.srv = undefined; st.pending = 0; st.day = null; st.ask = false;
-      weekUnsub = S().watchWorkoutWeek(o, w, function (d) { if (st.monday !== w) return; st.srv = W.week(d); if (!st.pending) st.week = st.srv; render(); }, fail);
+      st.monday = w; st.week = null; st.srv = undefined; st.exists = false; st.pending = 0;
+      weekUnsub = S().watchWorkoutWeek(o, w, function (d) { if (st.monday !== w) return; st.srv = W.week(d); if (!st.pending) { st.week = st.srv; st.exists = !!d; } syncShare(); render(); }, fail);
     }
     function stop() {
       unsub.concat(weekUnsub ? [weekUnsub] : []).forEach(function (f) { try { f(); } catch (e) {} });
@@ -79,7 +80,7 @@
     }
     function workModel(m) {
       var d = st.day === null ? m.t : st.day, c = W.cells(m)[d], l = c.letter, future = d > m.t, out = { cells: W.cells(m), day: d, hasCore: W.items(m.plan, 'core').length > 0, period: '계획 기간이 아니에요.' };
-      if (d === m.t && m.phase === 'on' && m.missed.length && !st.ask) out.miss = { title: W.missText(m), options: W.options(m, false), did: m.missed.map(function (x) { return { l: x, name: (m.missed.length > 1 ? x + '는 ' : '') + W.DAYS[m.base[x]] + '요일에 했어요' }; }) };
+      if (d === m.t && m.phase === 'on' && m.missed.length && !st.ask) out.miss = { title: W.missText(m), auto: W.moveText(m), options: W.options(m, false), did: m.missed.map(function (x) { return { l: x, name: (m.missed.length > 1 ? x + '는 ' : '') + W.DAYS[m.base[x]] + '요일에 했어요' }; }) };
       else if (!m.missed.length && W.canUndo(m)) { out.tip = W.moveText(m); out.canUndo = true; }
       if (m.phase !== 'on') out.period = outText(m);
       var x = out.d = { name: c.name, out: c.out, letter: l, future: future };
@@ -91,7 +92,10 @@
         x.rest = isToday && !closed && !x.stop;
         if (isToday && !closed && st.ask) x.ask = W.options(m, true);
         x.sunday = d === 6 && !closed && m.hi === 6 && m.letters.indexOf('A') >= 0;
-      } else x.missed = m.letters.filter(function (k) { return m.missed.indexOf(k) >= 0 && m.base[k] === d; }).join(', ');
+      } else {
+        x.missed = m.letters.filter(function (k) { return m.missed.indexOf(k) >= 0 && m.base[k] === d; })[0] || '';
+        x.gone = !!x.missed && m.eff[x.missed] < 0;
+      }
       var sun = W.on(m, 6);
       if (d === 5 && sun && !m.closed[sun]) x.left = { l: sun, text: m.t === 5 && W.canPull(m, sun) ? '일요일에 해도 되고, 오늘 해도 돼요.' : '일요일에 해요.', pull: W.canPull(m, sun) };
       var list = W.items(m.plan, 'cardio');
@@ -127,23 +131,29 @@
 
     // ── 저장 ──
     function lost(e) { host.toast(e && e.code === 'permission-denied' ? '저장하지 못했어요 · 저장 규칙 배포 전이에요' : '저장하지 못했어요. 잠시 뒤 다시 해 주세요'); }
+    /** 짝꿍에게 가는 것은 「오늘 운동 완료」 하나. 오늘 것이 아니면 비운다 (지난 날짜도 남기지 않음) */
+    function shareNow() { var key = host.todayKey(); return W.doneToday(W.state(st.plan, st.week, key)) ? key : ''; }
+    /** 체크 말고 다른 까닭으로 달라졌을 때(날이 바뀜 · 계획에서 남은 운동이 빠짐)도 맞춘다 */
+    function syncShare() {
+      if (!mine() || !st.plan || !st.week || st.pending || st.srvShare === undefined || st.monday !== W.weekOf(host.todayKey()).monday) return;
+      var want = shareNow(); if (want === (st.share || '')) return;
+      st.share = want; S().saveWorkoutShare(st.owner, want).then(null, function () {});
+    }
     function saveWeek(w) {
-      var monday = st.monday, key = host.todayKey(), was = st.share || '';
-      st.week = w; st.pending++;
-      // 짝꿍에게 가는 것은 「오늘 운동 완료」 하나. 오늘 체크를 풀면 거둔다
-      var want = W.doneToday(W.state(st.plan, w, key)) ? key : was === key ? '' : was;
-      st.share = want;
-      function settle() { if (st.monday !== monday || !st.pending) return; st.pending--; if (!st.pending) { if (st.srv !== undefined) st.week = st.srv; st.share = st.srvShare; } render(); }
-      S().saveWorkoutWeek(st.owner, monday, w, want === was ? null : want).then(settle, function (e) { settle(); lost(e); render(true); });
+      var monday = st.monday, old = st.week, had = st.exists, was = st.share || '';
+      st.week = w; st.exists = true; st.pending++;
+      var want = st.share = shareNow();
+      function settle() { if (st.monday !== monday || !st.pending) return; st.pending--; if (!st.pending) { if (st.srv !== undefined) st.week = st.srv; st.share = st.srvShare; syncShare(); } render(); }
+      S().saveWorkoutWeek(st.owner, monday, w, had ? old : null, want === was ? null : want).then(settle, function (e) { if (st.monday === monday && !had) st.exists = false; settle(); lost(e); render(true); });
       render(true);
     }
     function savePlan(p, okText) {
-      var was = st.plan; st.plan = W.clean(p);
+      var was = st.srvPlan; st.plan = W.clean(p);
       S().saveWorkout(st.owner, st.plan, me()).then(null, function (e) { st.plan = was; if (!was && st.view !== 'text') st.view = null; lost(e); render(true); });
       if (okText) host.toast(okText);
     }
     function go(view, sel) { st.view = view; st.form = view === 'text' || view === 'item' ? st.form : null; st.ask = false; host.focus([sel || '.mbar__btn']); render(true); top(); }
-    function openText() { st.form = { v: st.plan ? W.toText(st.plan) : '', base: JSON.stringify(st.plan), err: '' }; go('text'); }
+    function openText() { var v = st.plan ? W.toText(st.plan) : ''; st.form = { v: v, first: v, leave: false, base: JSON.stringify(st.plan), err: '' }; go('text'); }
     function openItem(v) {
       var i = v.indexOf(':'), s = st.plan.secs[Number(v.slice(0, i))], id = v.slice(i + 1); if (!s) return;
       var x = s.items[indexOf(s, id)]; if (id && !x) return;
@@ -184,7 +194,7 @@
     // ── 움직임 ──
     function input(id, value) {
       if (!st.form) return false;
-      if (id === 'gg-p-text') st.form.v = value;
+      if (id === 'gg-p-text') { st.form.v = value; st.form.leave = false; }
       else if (id === 'gg-p-n' || id === 'gg-p-s' || id === 'gg-p-c') st.form[id.slice(5)] = value;
       else return false;
       return true;
@@ -229,6 +239,7 @@
     /** 한 단계 뒤로. 더 뒤로 갈 곳이 없으면 false (성장판 홈으로) */
     function back() {
       if (st.view === 'item' && st.form && st.form.confirm) { st.form.confirm = false; host.focus(['[data-act="gg-p-del"]']); render(true); return true; }
+      if (st.view === 'text' && !st.form.leave && st.form.v !== st.form.first) { st.form.leave = true; host.toast('아직 저장하지 않았어요. 한 번 더 누르면 나가요'); return true; }
       if (st.view === 'item' || (st.view === 'text' && st.plan)) { go('edit'); return true; }
       if (st.view === 'edit') { go('plan', '[data-act="gg-p-edit"]'); return true; }
       if (st.view === 'plan' && st.ask) { st.ask = false; host.focus(['[data-act="gg-p-ask"]']); render(true); return true; }

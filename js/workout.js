@@ -8,6 +8,7 @@
   var DAYS = ['월', '화', '수', '목', '금', '토', '일'];
   var LETTERS = ['A', 'B', 'C'];
   var SLOTS = [0, 2, 4, 6]; // 웨이트 자리: 월 · 수 · 금, 밀리면 일
+  var HOME = { A: 0, B: 2, C: 4 }; // 글자마다 정해진 요일 — 다른 글자가 빠져도 안 옮긴다
   var KINDS = { A: 'A', B: 'B', C: 'C', end: '웨이트 뒤', core: '매일 코어', cardio: '유산소', food: '식사', care: '주의' };
   var MAX = { secs: 16, items: 14, t: 24, n: 80, s: 20, c: 160 };
 
@@ -24,15 +25,17 @@
     if (!d || !Array.isArray(d.secs)) return null;
     var used = {}, seen = {}, secs = [];
     d.secs.slice(0, MAX.secs).forEach(function (s) {
-      if (!s || !Object.prototype.hasOwnProperty.call(KINDS, s.k) || (single(s.k) && seen[s.k]) || !Array.isArray(s.items)) return;
-      seen[s.k] = 1;
+      if (!s || !Object.prototype.hasOwnProperty.call(KINDS, s.k) || !Array.isArray(s.items)) return;
+      var t = single(s.k) ? '' : clip(s.t, MAX.t);
+      if (seen[s.k + '|' + t]) return;
+      seen[s.k + '|' + t] = 1;
       var items = s.items.slice(0, MAX.items).map(function (x) {
         if (!x || typeof x !== 'object') return null;
         var n = clip(x.n, MAX.n); if (!n) return null;
         var id = /^x[a-z0-9]{3,10}$/.test(x.id) && !used[x.id] ? x.id : newId(used); used[id] = 1;
         return { id: id, n: n, s: clip(x.s, MAX.s), c: clip(x.c, MAX.c) };
       }).filter(Boolean);
-      secs.push({ k: s.k, t: single(s.k) ? '' : clip(s.t, MAX.t), items: items });
+      secs.push({ k: s.k, t: t, items: items });
     });
     if (!secs.some(function (s) { return s.items.length; })) return null;
     var from = isNaN(D.parse(d.from)) ? '' : d.from, to = isNaN(D.parse(d.to)) ? '' : d.to;
@@ -74,6 +77,7 @@
         if (!k) { cur = null; return fail(i, '모르는 묶음이에요 (' + name + ')'); }
         if (h[3].trim()) return fail(i, '묶음 이름 뒤에는 줄을 바꿔 주세요');
         if (single(k) && sec(plan, k)) return fail(i, '[' + name + '] 묶음이 두 번 나와요');
+        if (plan.secs.some(function (x) { return x.k === k && x.t === t; })) return fail(i, '[' + name + (t ? ': ' + t : '') + '] 묶음이 두 번 나와요. 제목을 다르게 적어 주세요');
         if (plan.secs.length >= MAX.secs) return fail(i, '묶음이 너무 많아요');
         cur = { k: k, t: single(k) ? '' : t, items: [] }; plan.secs.push(cur); return;
       }
@@ -115,14 +119,15 @@
     if (lo > 6 || hi < 0) { m.letters.forEach(function (l) { m.eff[l] = m.base[l] = -1; }); return m; }
     var slots = SLOTS.filter(function (d) { return d >= lo && d <= hi; }), used = {};
     m.letters.forEach(function (l) { if (l in wk.place) { var p = wk.place[l]; m.base[l] = p < 0 || used[p] ? -1 : p; if (m.base[l] >= 0) used[p] = 1; } });
-    m.letters.forEach(function (l, i) {
+    m.letters.forEach(function (l) {
       if (l in m.base) return;
-      var from = slots[i], p = from === undefined ? undefined : slots.filter(function (d) { return d >= from && !used[d]; })[0];
+      var p = slots.filter(function (d) { return d >= HOME[l] && !used[d]; })[0];
       m.base[l] = p === undefined ? -1 : p; if (p !== undefined) used[p] = 1;
     });
     m.letters.forEach(function (l) {
       var on = workItems(plan, l).filter(function (x) { return wk.done.indexOf(tag(l, x.id)) >= 0; }).length;
-      var some = items(plan, l).some(function (x) { return wk.done.indexOf(tag(l, x.id)) >= 0; });
+      // 그 뒤에 계획에서 빠진 운동의 체크도 센다 (한 것이 못 한 것으로 바뀌지 않게)
+      var some = wk.done.some(function (k) { return k.indexOf(l + ':') === 0 && !items(plan, 'end').some(function (x) { return tag(l, x.id) === k; }); });
       m.all[l] = on === workItems(plan, l).length;
       // 지난 날에 하나라도 했으면 한 만큼으로 마친 것으로 본다 (다시 하라고 하지 않는다)
       m.closed[l] = m.base[l] >= 0 && (wk.fin.indexOf(l) >= 0 || m.all[l] || (some && m.base[l] < t));
@@ -162,7 +167,7 @@
     var skip = {}; m.letters.forEach(function (l) { skip[l] = !m.closed[l] && push[l] === 6 ? -1 : push[l]; });
     cands.push(['skip', skip]);
     var seen = {};
-    return cands.filter(function (c) { var k = JSON.stringify(c[1]); if (seen[k]) return false; seen[k] = 1; return true; }).map(function (c, i) { return label(m, X, c[0], c[1], i === 0); });
+    return cands.filter(function (c) { var k = m.letters.map(function (l) { return c[1][l]; }).join(); if (seen[k]) return false; seen[k] = 1; return true; }).map(function (c, i) { return label(m, X, c[0], c[1], i === 0); });
   }
   var NUM = ['', '한', '두', '세'];
   function dayName(m, d) { return d === m.t ? '오늘' : DAYS[d] + '요일'; }
@@ -203,9 +208,14 @@
     w.undo = { at: m.t, place: old };
     return w;
   }
-  /** 옮긴 뒤에 운동을 마쳤으면 되돌리지 않는다 (한 운동이 다른 요일로 가 버리므로) */
-  function canUndo(m) { return !!m.wk.undo && !m.letters.some(function (l) { return m.closed[l] && m.base[l] >= m.wk.undo.at; }); }
-  function undo(m) { if (!canUndo(m)) return null; var w = week(m.wk); w.place = w.undo.place; w.undo = null; return w; }
+  function undone(m) { var w = week(m.wk); w.place = w.undo.place; w.undo = null; return w; }
+  /** 되돌리면 이미 손댄 운동이 다른 요일로 가 버릴 때는 되돌리지 않는다 */
+  function canUndo(m) {
+    if (!m.wk.undo) return false;
+    var was = state(m.plan, undone(m), D.toKey(D.parse(m.monday) + m.t));
+    return !m.letters.some(function (l) { return was.base[l] !== m.base[l] && (m.closed[l] || m.wk.done.some(function (k) { return k.indexOf(l + ':') === 0; })); });
+  }
+  function undo(m) { return canUndo(m) ? undone(m) : null; }
   /** 다른 날 것을 오늘 하기. 오늘 자리가 비었을 때만 */
   function canPull(m, l) { return m.phase === 'on' && m.letters.indexOf(l) >= 0 && !m.closed[l] && m.eff[l] > m.t && !on(m, m.t); }
   function pull(m, l) {

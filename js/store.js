@@ -514,10 +514,22 @@
       watchWorkoutWeek: function (uid, monday, next, fail) { return db.doc('workout/' + uid + '/weeks/' + monday).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
       watchWorkoutShare: function (uid, next, fail) { return db.doc('workoutShare/' + uid).onSnapshot(function (snap) { next(snap.exists ? snap.data().date || '' : ''); }, fail); },
       saveWorkout: function (uid, plan, by) { return db.doc('workout/' + uid).set({ from: plan.from, to: plan.to, secs: plan.secs, updatedBy: by, updatedAt: ts() }); },
-      /** 체크(+ 바뀌었으면 완료한 날)를 한 묶음으로. share 가 null 이면 안 씀 */
-      saveWorkoutWeek: function (uid, monday, w, share) {
-        var b = db.batch();
-        b.set(db.doc('workout/' + uid + '/weeks/' + monday), { done: w.done, fin: w.fin, place: w.place, core: w.core, cardio: w.cardio, undo: w.undo, updatedAt: ts() });
+      saveWorkoutShare: function (uid, date) { return db.doc('workoutShare/' + uid).set({ date: date, updatedAt: ts() }); },
+      /** 체크(+ 바뀌었으면 완료한 날)를 한 묶음으로. old = 바꾸기 전(문서가 아직 없으면 null), share 가 null 이면 안 씀.
+          바뀐 칸만 쓴다 — 두 기기에서 체크해도 서로 지우지 않게 */
+      saveWorkoutWeek: function (uid, monday, w, old, share) {
+        var b = db.batch(), ref = db.doc('workout/' + uid + '/weeks/' + monday), F = fv(), p = { updatedAt: ts() };
+        function list(key, a, z) {
+          var add = z.filter(function (x) { return a.indexOf(x) < 0; }), del = a.filter(function (x) { return z.indexOf(x) < 0; });
+          if (add.length && del.length) p[key] = z; else if (add.length) p[key] = F.arrayUnion.apply(F, add); else if (del.length) p[key] = F.arrayRemove.apply(F, del);
+        }
+        if (!old) b.set(ref, { done: w.done, fin: w.fin, place: w.place, core: w.core, cardio: w.cardio, undo: w.undo, updatedAt: ts() });
+        else {
+          list('done', old.done, w.done); list('fin', old.fin, w.fin);
+          for (var d = 0; d < 7; d++) list('core.' + d, old.core[d] || [], w.core[d] || []);
+          ['place', 'cardio', 'undo'].forEach(function (k) { if (JSON.stringify(old[k]) !== JSON.stringify(w[k])) p[k] = w[k]; });
+          b.update(ref, p);
+        }
         if (share !== null) b.set(db.doc('workoutShare/' + uid), { date: share, updatedAt: ts() });
         return b.commit();
       },

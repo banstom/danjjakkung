@@ -14,16 +14,16 @@
 - 주말 유산소는 토 · 일 중 하루만 하면 둘 다 끝.
 
 ## 자리 (한 주 = 월요일부터)
-- 기본은 월 A · 수 B · 금 C. 기간이 주 가운데에서 시작하면 남은 월 · 수 · 금 · 일에 순서대로 놓는다. 다음 주로는 넘기지 않는다.
+- 기본은 월 A · 수 B · 금 C. 글자마다 요일이 정해져 있어 다른 글자가 빠져도 옮기지 않는다. 기간이 주 가운데에서 시작하면 남은 월 · 수 · 금 · 일에 순서대로 놓는다. 다음 주로는 넘기지 않는다.
 - 못 한 것이 하나면 고르기 전에도 일요일 칸에 나온다. 둘 이상이거나 일요일이 차 있으면 남은 자리에 A → B → C 순서로 다시 놓고 모자라면 뒤의 것을 뺀다.
 - 「오늘은 쉬어요」 · 못 한 다음 날의 물음에서 고르는 것(결과가 같은 것은 하나만):
   - `push` 순서대로 밀기 (추천) · `next` 월요일 것만 화요일로 · `stay` 나머지는 그대로 두고 일요일에 · `skip` 일요일에 놓일 것을 빼기
 - 못 한 다음 날에는 「수요일에 했어요」도 있다(체크만 깜빡했을 때).
-- 옮긴 뒤 운동을 마치기 전까지는 되돌릴 수 있다.
+- 옮긴 운동에 손대기 전까지는 되돌릴 수 있다.
 
 ## 저장 (firestore.rules)
 - `workout/{uid}` `{ from, to, secs: [{ k, t, items: [{ id, n, s, c }] }], updatedBy, updatedAt }` — 둘 다 읽고 씀. `k` = A · B · C · end(웨이트 뒤) · core · cardio · food · care
 - `workout/{uid}/weeks/{월요일 날짜}` `{ done: ['A:<id>'], fin, place: { A: 0~6 | -1 }, core: { 요일: [id] }, cardio: { d, n } | null, undo: { at, place } | null, updatedAt }` — 본인만 읽고 씀
-- `workoutShare/{uid}` `{ date, updatedAt }` 운동을 마친 마지막 날 — 둘 다 읽고 본인만 씀. 화면에는 오늘일 때만 나온다
+- `workoutShare/{uid}` `{ date, updatedAt }` 오늘 운동을 마쳤으면 오늘 날짜, 아니면 빈칸 — 둘 다 읽고 본인만 씀. 지난 날짜는 앱을 열 때 비운다
 
-시험: `tests/workout.test.js` (WK), `functions/emu/workout.emu.js` (W1~W5, `bash scripts/emu-rules.sh`). 규칙을 먼저 배포한 뒤 화면을 올린다. 규칙이 없으면 카드와 첫 화면 줄이 안 나올 뿐 다른 화면은 그대로다.
+시험: `tests/workout.test.js` (WK), `functions/emu/workout.emu.js` (W1~W6, `bash scripts/emu-rules.sh`). 규칙을 먼저 배포한 뒤 화면을 올린다. 규칙이 없으면 카드와 첫 화면 줄이 안 나올 뿐 다른 화면은 그대로다.

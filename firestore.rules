@@ -786,7 +786,7 @@ service cloud.firestore {
 
     // 운동 계획 (docs/gauge/workout.md): workout/{uid} 계획 — 둘 다 읽고 고친다
     //   workout/{uid}/weeks/{월요일} 체크 · 옮긴 것 — 본인만 읽고 쓴다 (짝꿍도 못 읽음)
-    //   workoutShare/{uid} = 운동을 마친 마지막 날짜 하나만. 둘 다 읽고 본인만 쓴다
+    //   workoutShare/{uid} = 오늘 운동을 마쳤을 때 그 날짜 하나만. 둘 다 읽고 본인만 쓴다
     function workDay(v) { return v is int && v >= -1 && v <= 6; }
     function workPlace(p) {
       return p is map && p.keys().hasOnly(['A', 'B', 'C']) && workDay(p.get('A', 0)) && workDay(p.get('B', 0)) && workDay(p.get('C', 0));

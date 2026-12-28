@@ -29,7 +29,7 @@ async function main() {
 
   // 준민이 다진 계획을 글로 넣는다
   await toAll(jm); await tap(jm, '[data-act="gg-open"]'); await tap(jm, '[data-act="gg-who"][data-v="partner"]'); await tap(jm, '[data-act="gg-p-open"]');
-  await jm.fill('#gg-p-text', '[A]\n가나다 운동 | 3 × 10~12 | 천천히 내려요\n라마 | 2 × 12\n[B]\n바사 | 3 × 10 | 등을 펴요\n아자\n[C]\n차카 | 3 × 15\n[웨이트 뒤]\n계단 | 5~10분\n[매일 코어]\n버티기 | 1분 × 2\n[유산소]\n공놀이\n달리기\n[식사: 두 끼 먹는 날]\n아점 | 밥과 채소\n[주의: 살피기]\n아프면 | 그날은 쉬어요');
+  await jm.fill('#gg-p-text', '[A]\n가나다 운동 | 3 × 10~12 | 천천히 내려요\n라마 | 2 × 12\n[B]\n바사 | 3 × 10 | 등을 펴요\n아자\n[C]\n차카 | 3 × 15\n[웨이트 뒤]\n계단 | 5~10분\n[매일 코어]\n버티기 | 1분 × 2\n다리 들기 | 15회\n[유산소]\n공놀이\n달리기\n[식사: 두 끼 먹는 날]\n아점 | 밥과 채소\n[주의: 살피기]\n아프면 | 그날은 쉬어요');
   await shot(jm, 'wk-text'); await tap(jm, '[data-act="gg-p-text-save"]'); await jm.waitForTimeout(200);
   assert.ok(docs.get('workout/' + D), '다진 계획 문서'); assert.match(await jm.textContent('.gg'), /다진 님 운동 계획/); assert.strictEqual(await jm.$('[data-act="gg-p-check"]'), null);
   await shot(jm, 'wk-partner'); await fits(jm, '준민 계획');

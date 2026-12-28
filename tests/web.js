@@ -136,7 +136,7 @@ const FAKE_FIREBASE = `
         update: function (patch) { if (!allowed()) return Promise.reject(denied());
           if (!local.has(p)) return Promise.reject({ code: 'not-found' });
           var base = JSON.parse(JSON.stringify(local.get(p)));
-          Object.keys(patch).forEach(function (k) { var parts = k.split('.'), o = base; for (var i = 0; i < parts.length - 1; i++) { if (typeof o[parts[i]] !== 'object' || !o[parts[i]]) o[parts[i]] = {}; o = o[parts[i]]; } if (isDel(patch[k])) delete o[parts[parts.length - 1]]; else o[parts[parts.length - 1]] = fv(patch[k]); });
+          Object.keys(patch).forEach(function (k) { var parts = k.split('.'), o = base; for (var i = 0; i < parts.length - 1; i++) { if (typeof o[parts[i]] !== 'object' || !o[parts[i]]) o[parts[i]] = {}; o = o[parts[i]]; } if (isDel(patch[k])) delete o[parts[parts.length - 1]]; else if (patch[k] && (patch[k].__fv === 'add' || patch[k].__fv === 'rem')) { var cur = o[parts[parts.length - 1]] || [], l = patch[k].l; o[parts[parts.length - 1]] = patch[k].__fv === 'add' ? cur.concat(l.filter(function (x) { return cur.indexOf(x) < 0; })) : cur.filter(function (x) { return l.indexOf(x) < 0; }); } else o[parts[parts.length - 1]] = fv(patch[k]); });
           return window.__set(p, JSON.stringify(base), user.uid); },
         onSnapshot: function (x, y, z) { var next = typeof x === 'function' ? x : y, err = typeof x === 'function' ? y : z; if (!allowed() || readDenied(p)) { setTimeout(function () { err && err(denied()); }, 10); return function () {}; }
           var f = function () { next(snapDoc(p)); }; docL.add(f); window.__hello(); return function () { docL.delete(f); }; },
@@ -157,7 +157,7 @@ const FAKE_FIREBASE = `
   };
   var fb = { initializeApp: function () {}, auth: function () { return auth; }, firestore: function () { return db; } };
   fb.auth.Auth = { Persistence: { LOCAL: 'local' } };
-  fb.firestore.FieldValue = { serverTimestamp: function () { return { __fv: 'ts' }; }, delete: function () { return { __fv: 'del' }; } };
+  fb.firestore.FieldValue = { arrayUnion: function () { return { __fv: 'add', l: [].slice.call(arguments) }; }, arrayRemove: function () { return { __fv: 'rem', l: [].slice.call(arguments) }; }, serverTimestamp: function () { return { __fv: 'ts' }; }, delete: function () { return { __fv: 'del' }; } };
   window.firebase = fb;
 })();`;
 
