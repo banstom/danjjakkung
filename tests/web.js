@@ -1997,6 +1997,12 @@ async function tick(page, dateKey, key) {
     assert.strictEqual(docs.get('users/' + jmUid).todoNotify, true, '다시 켬');
     if (!partnerOn) { await jp.click('[data-act="pref-partner"]'); await jp.waitForTimeout(150); }
     console.log('함께 할 일 알림 켬/끔: users.todoNotify 저장 확인');
+    // (v93) 오늘까지인 할 일 알림: 처음 켜짐, 누르면 users.dueNotify 로 따로 저장
+    assert.strictEqual(await jp.getAttribute('[data-act="pref-due"]', 'aria-checked'), 'true', '오늘까지인 할 일 알림 처음 켜짐');
+    await jp.click('[data-act="pref-due"]'); await jp.waitForTimeout(150);
+    assert.strictEqual(docs.get('users/' + jmUid).dueNotify, false, '끄면 users.dueNotify=false');
+    await jp.click('[data-act="pref-due"]'); await jp.waitForTimeout(150);
+    assert.strictEqual(docs.get('users/' + jmUid).dueNotify, true, '다시 켬');
   }
   await jp.click('[data-act="push-test"]');
   await jp.waitForTimeout(200);
