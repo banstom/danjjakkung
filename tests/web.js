@@ -53,6 +53,7 @@ const FAKE_FIREBASE = `
   function fv(v) {
     if (!v || typeof v !== 'object') return v;
     if (v.__fv === 'ts') return Date.now();
+    if (v.__fv === 'add') return v.l; if (v.__fv === 'rem') return [];
     if (Array.isArray(v)) return v.map(fv);
     var o = {}; Object.keys(v).forEach(function (k) { if (!isDel(v[k])) o[k] = fv(v[k]); }); return o;
   }

@@ -99,9 +99,11 @@ test('WK10 무작위 한 주 3000번: 한 칸에 하나, 마친 것은 안 사�
       const eff = m.letters.map((x) => m.eff[x]).filter((x) => x >= 0); assert.equal(new Set(eff).size, eff.length, JSON.stringify(wk));
       if (m.phase === 'on') m.letters.forEach((x) => { if (!m.closed[x] && m.eff[x] >= 0) assert.ok(m.eff[x] >= d && m.eff[x] >= m.lo && m.eff[x] <= m.hi, d + JSON.stringify(m.eff) + JSON.stringify(wk)); });
       let n = null;
-      if (a === 0 && o.length && m.phase === 'on') { const pick = o[rnd(o.length)]; assert.ok(pick.name && !/undefined/.test(pick.name + pick.ds)); n = W.choose(m, rest, pick.id); const q = at(n, d, plan); assert.equal(q.missed.length, 0); if (rest) assert.ok(!W.on(q, d) || q.closed[W.on(q, d)]); }
+      if (a === 0 && o.length && m.phase === 'on') { const pick = o[rnd(o.length)]; assert.ok(pick.name && !/undefined/.test(pick.name + pick.ds)); n = W.choose(m, rest, pick.id); const q = at(n, d, plan); assert.equal(q.missed.length, 0); if (rest) assert.ok(!W.on(q, d) || q.hold[W.on(q, d)] || q.closed[W.on(q, d)]); }
       if (a === 1) n = W.undo(m); if (a === 2) n = W.pull(m, l); if (a === 3) n = W.did(m, l); if (a === 4 && W.on(m, d)) n = W.stop(m, W.on(m, d));
       if (a > 4 && m.phase === 'on' && W.on(m, d)) { const t = W.on(m, d); n = W.toggle(m, t, W.workItems(plan, t)[rnd(W.workItems(plan, t).length)].id); }
+      if (n && a > 4) { const l2 = W.on(m, d), q = at(n, d, plan); if (q.closed[l2] || q.hold[l2] || !m.missed.length) m.letters.forEach((x) => { if (n.done.length > wk.done.length) assert.equal(q.eff[x], m.eff[x], '체크가 다른 요일을 바꿈 ' + JSON.stringify([d, wk, n])); }); }
+      if (n && a === 2) assert.equal(at(n, d, plan).eff[l], d); if (n && a === 0) m.letters.forEach((x) => { if (m.hold[x]) assert.equal(at(n, d, plan).eff[x], d); });
       if (n) { const was = m.letters.filter((x) => m.closed[x]); wk = W.week(JSON.parse(JSON.stringify(n))); if (a < 5) was.forEach((x) => assert.ok(at(wk, d, plan).closed[x], x + JSON.stringify(wk))); }
     }
   }
@@ -184,6 +186,19 @@ test('WK19 연달아 고친 계획이 모두 거절되면 서버의 계획으로
   await new Promise((r) => setTimeout(r, 0)); assert.match(h.html(), /가나/); assert.doesNotMatch(h.html(), /하나|둘</);
   assert.match(W.parseText('[A]\n가\n[식사]\n나\n[식사]\n다').error, /5번째 줄.*두 번/);
   h.click('gg-p-text'); h.c.input('gg-p-text', '[A]\n바뀜'); h.c.back(); assert.match(h.html(), /바뀜/); assert.match(h.toasts.pop(), /저장하지 않았어요/); h.c.back(); assert.doesNotMatch(h.html(), /textarea/);
+});
+test('WK20 오늘 하던 것은 안 옮기고, 다시 놓인 것을 시작해도 나머지는 그대로, 셋 다 못 한 토요일에도 오늘 할 수 있다', () => {
+  const b = W.toggle(at({}, 2), 'B', W.items(PLAN, 'B')[0].id), o = W.options(at(b, 2), false); assert.deepEqual(o.map((x) => x.name), ['금요일에 A 하기', '일요일에 A 하기', '이번 주는 두 번만 하기'].filter((n) => o.some((x) => x.name === n))); o.forEach((x) => assert.equal(x.place.B, 2));
+  const p = W.choose(at({}, 1), false, 'push'), fri = at(p, 4); assert.equal(line(fri), '····A유B'); assert.equal(line(at(W.toggle(fri, 'A', W.items(PLAN, 'A')[0].id), 4)), '····A유B');
+  assert.equal(line(at(W.pull(at({}, 5), 'A'), 5)), '·····AB');
+  assert.deepEqual(W.items(W.clean({ secs: [{ k: 'A', items: [{ n: '가' }] }, { k: 'food', items: [{ n: '나' }] }, { k: 'food', items: [{ n: '다' }] }] }), 'food').map((x) => x.n), ['나', '다']);
+});
+test('WK21 날짜가 다른 두 기기가 켜져 있어도 완료 날짜를 끝없이 고쳐 쓰지 않는다', () => {
+  const a = harness('a', day(0)), b = harness('a', day(1)), wk = finish({}, 0, 'A'); let n = 0;
+  for (const h of [a, b]) { h.db.plan(PLAN); h.db.week(wk); }
+  let v = day(0); const send = (x) => { v = x; }; a.db.share(v); b.db.share(v);
+  for (let i = 0; i < 20; i++) for (const h of [a, b]) { const s = h.saved('saveShare'); if (s.length > (h.seen || 0)) { h.seen = s.length; n++; send(s[s.length - 1][2]); a.db.share(v); b.db.share(v); } }
+  assert.ok(a.saved('saveShare').length <= 2 && b.saved('saveShare').length <= 2, a.saved('saveShare').length + ' ' + b.saved('saveShare').length);
 });
 test('WK15 파일이 index · 서비스워커에 · 색은 토큰만 · 규칙은 체크를 본인만 읽게', () => {
   for (const f of ['js/workout.js', 'js/view-workout.js', 'js/app-workout.js']) { assert.ok(read('index.html').includes(f), f); assert.ok(read('sw.js').includes(f), f); }

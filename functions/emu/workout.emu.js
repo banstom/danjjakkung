@@ -1,4 +1,4 @@
-// 운동 계획 보안 규칙 시험 W1~W6 (docs/gauge/workout.md — 에뮬레이터 필요, bash scripts/emu-rules.sh)
+// 운동 계획 보안 규칙 시험 W1~W7 (docs/gauge/workout.md — 에뮬레이터 필요, bash scripts/emu-rules.sh)
 'use strict';
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
@@ -51,6 +51,14 @@ test('W5 앱이 쓰는 묶음(체크 + 완료한 날)이 통과한다', async ()
   b.set(doc(db, 'workout', D, 'weeks', MON), Object.assign({}, WEEK, { updatedAt: serverTimestamp() }));
   b.set(doc(db, 'workoutShare', D), { date: MON, updatedAt: serverTimestamp() });
   await assertSucceeds(b.commit());
+});
+test('W7 문서가 있는 줄 모르고 처음 쓰기를 해도 다른 기기의 체크를 덮지 않는다', async () => {
+  const compat = require('firebase/compat/app').default || require('firebase/compat/app'); require('firebase/compat/firestore'); globalThis.firebase = compat;
+  const S = require('../../js/store.js').createStore(as(D)), W = require('../../js/workout.js');
+  await S.saveWorkoutWeek(D, MON, W.week({ done: ['A:x1'], fin: ['A'], place: { A: 0 }, core: { 0: ['xa'] } }), null, null);
+  await S.saveWorkoutWeek(D, MON, W.week({ core: { 0: ['xb'], 1: ['xa'] } }), null, null);
+  const d = W.week((await getDoc(doc(as(D), 'workout', D, 'weeks', MON))).data());
+  assert.deepEqual([d.done, d.fin, d.place, d.core], [['A:x1'], ['A'], { A: 0 }, { 0: ['xa', 'xb'], 1: ['xa'] }]);
 });
 test('W6 앱의 진짜 저장 함수: 두 기기가 같이 체크해도 둘 다 남고, 풀기 · 옮기기 · 되돌리기도 규칙을 통과한다', async () => {
   const compat = require('firebase/compat/app').default || require('firebase/compat/app'); require('firebase/compat/firestore'); globalThis.firebase = compat;

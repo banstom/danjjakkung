@@ -519,12 +519,19 @@
           바뀐 칸만 쓴다 — 두 기기에서 체크해도 서로 지우지 않게 */
       saveWorkoutWeek: function (uid, monday, w, old, share) {
         var b = db.batch(), ref = db.doc('workout/' + uid + '/weeks/' + monday), F = fv(), p = { updatedAt: ts() };
-        function list(key, a, z) {
+        function list(k, a, z, to) {
+          to = to || p;
           var add = z.filter(function (x) { return a.indexOf(x) < 0; }), del = a.filter(function (x) { return z.indexOf(x) < 0; });
-          if (add.length && del.length) p[key] = z; else if (add.length) p[key] = F.arrayUnion.apply(F, add); else if (del.length) p[key] = F.arrayRemove.apply(F, del);
+          if (add.length && del.length) to[k] = z; else if (add.length) to[k] = F.arrayUnion.apply(F, add); else if (del.length) to[k] = F.arrayRemove.apply(F, del);
         }
-        if (!old) b.set(ref, { done: w.done, fin: w.fin, place: w.place, core: w.core, cardio: w.cardio, undo: w.undo, updatedAt: ts() });
-        else {
+        if (!old) { // 아직 없는 줄 알았던 문서가 있어도(연결이 늦은 기기) 덮지 않고 합친다
+          list('done', [], w.done); list('fin', [], w.fin);
+          Object.keys(w.core).forEach(function (d) { p.core = p.core || {}; list(d, [], w.core[d], p.core); });
+          if (Object.keys(w.place).length) p.place = w.place;
+          if (w.cardio) p.cardio = w.cardio;
+          if (w.undo) p.undo = w.undo;
+          b.set(ref, p, { merge: true });
+        } else {
           list('done', old.done, w.done); list('fin', old.fin, w.fin);
           for (var d = 0; d < 7; d++) list('core.' + d, old.core[d] || [], w.core[d] || []);
           ['place', 'cardio', 'undo'].forEach(function (k) { if (JSON.stringify(old[k]) !== JSON.stringify(w[k])) p[k] = w[k]; });

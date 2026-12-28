@@ -793,10 +793,10 @@ service cloud.firestore {
     }
     function validWorkoutWeek(d) {
       return d.keys().hasOnly(['done', 'fin', 'place', 'core', 'cardio', 'undo', 'updatedAt']) && d.updatedAt == request.time
-        && d.done is list && d.done.size() <= 200 && d.fin is list && d.fin.size() <= 3 && d.fin.hasOnly(['A', 'B', 'C'])
-        && workPlace(d.place) && d.core is map && d.core.keys().hasOnly(['0', '1', '2', '3', '4', '5', '6'])
-        && (d.cardio == null || (d.cardio is map && d.cardio.keys().hasOnly(['d', 'n']) && d.cardio.d in [5, 6] && d.cardio.n is string && d.cardio.n.size() <= 80))
-        && (d.undo == null || (d.undo is map && d.undo.keys().hasOnly(['at', 'place']) && workDay(d.undo.at) && workPlace(d.undo.place)));
+        && d.get('done', []) is list && d.get('done', []).size() <= 200 && d.get('fin', []) is list && d.get('fin', []).size() <= 3 && d.get('fin', []).hasOnly(['A', 'B', 'C'])
+        && workPlace(d.get('place', {})) && d.get('core', {}) is map && d.get('core', {}).keys().hasOnly(['0', '1', '2', '3', '4', '5', '6'])
+        && (d.get('cardio', null) == null || (d.cardio is map && d.cardio.keys().hasOnly(['d', 'n']) && d.cardio.d in [5, 6] && d.cardio.n is string && d.cardio.n.size() <= 80))
+        && (d.get('undo', null) == null || (d.undo is map && d.undo.keys().hasOnly(['at', 'place']) && workDay(d.undo.at) && workPlace(d.undo.place)));
     }
     function isMonday(v) { let p = v.split('-'); return timestamp.date(int(p[0]), int(p[1]), int(p[2])).dayOfWeek() == 1; }
     match /workout/{uid} {

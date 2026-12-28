@@ -27,15 +27,14 @@
     d.secs.slice(0, MAX.secs).forEach(function (s) {
       if (!s || !Object.prototype.hasOwnProperty.call(KINDS, s.k) || !Array.isArray(s.items)) return;
       var t = single(s.k) ? '' : clip(s.t, MAX.t);
-      if (seen[s.k + '|' + t]) return;
-      seen[s.k + '|' + t] = 1;
       var items = s.items.slice(0, MAX.items).map(function (x) {
         if (!x || typeof x !== 'object') return null;
         var n = clip(x.n, MAX.n); if (!n) return null;
         var id = /^x[a-z0-9]{3,10}$/.test(x.id) && !used[x.id] ? x.id : newId(used); used[id] = 1;
         return { id: id, n: n, s: clip(x.s, MAX.s), c: clip(x.c, MAX.c) };
       }).filter(Boolean);
-      secs.push({ k: s.k, t: t, items: items });
+      var same = seen[s.k + '|' + t];
+      if (same) same.items = same.items.concat(items).slice(0, MAX.items); else secs.push(seen[s.k + '|' + t] = { k: s.k, t: t, items: items });
     });
     if (!secs.some(function (s) { return s.items.length; })) return null;
     var from = isNaN(D.parse(d.from)) ? '' : d.from, to = isNaN(D.parse(d.to)) ? '' : d.to;
@@ -114,7 +113,7 @@
   function state(plan, wk, todayKey) {
     var w = weekOf(todayKey), t = w.t, mon = D.parse(w.monday);
     var lo = plan.from ? Math.max(0, D.parse(plan.from) - mon) : 0, hi = plan.to ? Math.min(6, D.parse(plan.to) - mon) : 6;
-    var m = { plan: plan, wk: wk, t: t, monday: w.monday, lo: lo, hi: hi, letters: letters(plan), base: {}, eff: {}, closed: {}, all: {}, missed: [] };
+    var m = { plan: plan, wk: wk, t: t, monday: w.monday, lo: lo, hi: hi, letters: letters(plan), base: {}, eff: {}, closed: {}, hold: {}, all: {}, missed: [] };
     m.phase = t < lo ? 'before' : t > hi ? 'after' : 'on';
     if (lo > 6 || hi < 0) { m.letters.forEach(function (l) { m.eff[l] = m.base[l] = -1; }); return m; }
     var slots = SLOTS.filter(function (d) { return d >= lo && d <= hi; }), used = {};
@@ -131,6 +130,7 @@
       m.all[l] = on === workItems(plan, l).length;
       // 지난 날에 하나라도 했으면 한 만큼으로 마친 것으로 본다 (다시 하라고 하지 않는다)
       m.closed[l] = m.base[l] >= 0 && (wk.fin.indexOf(l) >= 0 || m.all[l] || (some && m.base[l] < t));
+      m.hold[l] = some && m.base[l] === t && !m.closed[l]; // 오늘 하는 중인 것은 다른 날로 옮기지 않는다
       m.eff[l] = m.base[l];
       if (m.base[l] >= 0 && m.base[l] < t && !m.closed[l]) m.missed.push(l);
     });
@@ -141,10 +141,10 @@
     return m;
   }
   function tag(l, id) { return l + ':' + id; }
-  /** 남은 것을 A → B → C 순서로 from 부터의 자리에 놓는다. 자리가 모자라면 뒤의 것을 뺀다 */
-  function arrange(m, from) {
+  /** 남은 것을 A → B → C 순서로 from 부터의 자리에 놓는다. 자리가 모자라면 뒤의 것을 뺀다. fixed 는 오늘로 못 박는다 */
+  function arrange(m, from, fixed) {
     var out = {}, used = {};
-    m.letters.forEach(function (l) { if (m.closed[l]) { out[l] = m.base[l]; used[m.base[l]] = 1; } });
+    m.letters.forEach(function (l) { if (m.closed[l] || m.hold[l]) { out[l] = m.base[l]; used[m.base[l]] = 1; } else if (l === fixed) { out[l] = m.t; used[m.t] = 1; } });
     var slots = SLOTS.filter(function (d) { return d >= from && d >= m.lo && d <= m.hi && !used[d]; });
     m.letters.forEach(function (l) { if (!(l in out)) out[l] = m.base[l] < 0 || !slots.length ? -1 : slots.shift(); });
     return out;
@@ -154,6 +154,7 @@
   /** 못 한 운동을 언제 할지 고르는 것들. rest = 오늘 운동을 쉬겠다고 눌렀을 때 */
   function options(m, rest) {
     var today = on(m, m.t), X = m.missed.slice();
+    if (today && m.hold[today]) rest = false; // 이미 시작했으면 쉬는 날이 아니다
     if (rest && today && !m.closed[today] && X.indexOf(today) < 0) X.push(today);
     if (!X.length) return [];
     var from = rest ? m.t + 1 : m.t, cands = [], push = arrange(m, from);
@@ -164,7 +165,7 @@
     if (X.length === 1 && m.base[X[0]] === 0 && from <= 1 && m.hi >= 1 && !m.letters.some(function (l) { return m.eff[l] === 1; })) cands.push(['next', copy(m.eff, X[0], 1)]);
     var later = m.letters.filter(function (l) { return l !== X[0] && !m.closed[l] && m.eff[l] >= 0; });
     if (X.length === 1 && free6 && later.length <= 1) cands.push(['stay', copy(m.eff, X[0], 6)]);
-    var skip = {}; m.letters.forEach(function (l) { skip[l] = !m.closed[l] && push[l] === 6 ? -1 : push[l]; });
+    var skip = {}; m.letters.forEach(function (l) { skip[l] = !m.closed[l] && !m.hold[l] && push[l] === 6 ? -1 : push[l]; });
     cands.push(['skip', skip]);
     var seen = {};
     return cands.filter(function (c) { var k = m.letters.map(function (l) { return c[1][l]; }).join(); if (seen[k]) return false; seen[k] = 1; return true; }).map(function (c, i) { return label(m, X, c[0], c[1], i === 0); });
@@ -223,13 +224,16 @@
     // 쉬기로 옮긴 것을 마음을 바꿔 오늘 하면 옮기기 전으로
     if (canUndo(m)) { var back = undo(m); if (state(m.plan, back, D.toKey(D.parse(m.monday) + m.t)).eff[l] === m.t) return back; }
     var w = week(m.wk); w.place = basePlace(m); w.place[l] = m.t; w.undo = null;
-    // 못 한 다른 것은 고르기 전이면 그대로 둔다
+    // 못 한 것이 많아 오늘 자리에 안 남으면, 이것을 오늘로 두고 나머지를 순서대로 놓는다
+    if (state(m.plan, w, D.toKey(D.parse(m.monday) + m.t)).eff[l] !== m.t) w.place = arrange(m, m.t, l);
     return w;
   }
   function toggle(m, l, id) {
     var d = m.eff[l]; if (d === undefined || d < 0 || d > m.t || !workItems(m.plan, l).some(function (x) { return x.id === id; })) return null;
     var w = week(m.wk), k = tag(l, id), was = w.done.indexOf(k) >= 0;
     w.done = was ? without(w.done, k) : w.done.concat([k]);
+    // 저절로 다시 놓인 것을 시작하면 나머지도 지금 보이는 자리에 둔다 (체크 하나로 다른 요일이 바뀌지 않게)
+    if (m.base[l] !== d) m.letters.forEach(function (x) { w.place[x] = m.eff[x]; });
     w.place[l] = d;
     var full = workItems(m.plan, l).every(function (x) { return w.done.indexOf(tag(l, x.id)) >= 0; });
     if (was) w.fin = without(w.fin, l); else if (full && w.fin.indexOf(l) < 0) w.fin.push(l);

@@ -9,7 +9,7 @@
     var st, unsub = [], weekUnsub = null;
     function reset() {
       // srv = 서버에서 마지막으로 받은 한 주. 저장 중(pending)에는 화면이 먼저 바뀐 week 를 보여 준다
-      st = { owner: null, off: false, plan: undefined, srvPlan: undefined, share: undefined, srvShare: undefined, today: null, exists: false, monday: null, week: null, srv: undefined, pending: 0, view: null, tab: 'work', day: null, ask: false, form: null };
+      st = { owner: null, off: false, plan: undefined, srvPlan: undefined, share: undefined, srvShare: undefined, today: null, sent: '', exists: false, monday: null, week: null, srv: undefined, pending: 0, view: null, tab: 'work', day: null, ask: false, form: null };
     }
     reset();
     function S() { return host.store(); }
@@ -34,7 +34,7 @@
       }
       if (!mine()) return;
       var key = host.todayKey(), w = W.weekOf(key).monday;
-      if (st.today !== key) { st.today = key; st.day = null; st.ask = false; } // 켜 둔 채 자정이 지나면 오늘로
+      if (st.today !== key) { st.today = key; st.day = null; st.ask = false; syncShare(); } // 켜 둔 채 자정이 지나면 오늘로
       if (w === st.monday) return;
       if (weekUnsub) { try { weekUnsub(); } catch (e) {} }
       st.monday = w; st.week = null; st.srv = undefined; st.exists = false; st.pending = 0;
@@ -89,8 +89,8 @@
         x.rows = W.workItems(m.plan, l).map(function (i) { return { id: i.id, n: i.n, s: i.s, c: i.c, on: m.wk.done.indexOf(W.tag(l, i.id)) >= 0 }; });
         x.note = future ? '그날이 되면 체크할 수 있어요' : part ? '한 만큼으로 마쳤어요' : closed ? '다 했어요. 수고했어요!' : '위에서부터 순서대로, 세트 × 횟수';
         x.stop = W.canStop(m, l); x.resume = isToday && part; x.pull = W.canPull(m, l);
-        x.rest = isToday && !closed && !x.stop;
-        if (isToday && !closed && st.ask) x.ask = W.options(m, true);
+        x.rest = isToday && !closed && !m.hold[l];
+        if (x.rest && st.ask) x.ask = W.options(m, true);
         x.sunday = d === 6 && !closed && m.hi === 6 && m.letters.indexOf('A') >= 0;
       } else {
         x.missed = m.letters.filter(function (k) { return m.missed.indexOf(k) >= 0 && m.base[k] === d; })[0] || '';
@@ -133,11 +133,14 @@
     function lost(e) { host.toast(e && e.code === 'permission-denied' ? '저장하지 못했어요 · 저장 규칙 배포 전이에요' : '저장하지 못했어요. 잠시 뒤 다시 해 주세요'); }
     /** 짝꿍에게 가는 것은 「오늘 운동 완료」 하나. 오늘 것이 아니면 비운다 (지난 날짜도 남기지 않음) */
     function shareNow() { var key = host.todayKey(); return W.doneToday(W.state(st.plan, st.week, key)) ? key : ''; }
-    /** 체크 말고 다른 까닭으로 달라졌을 때(날이 바뀜 · 계획에서 남은 운동이 빠짐)도 맞춘다 */
+    /** 체크 말고 다른 까닭으로 달라졌을 때(날이 바뀜 · 계획에서 남은 운동이 빠짐)도 맞춘다.
+        앞으로만 간다: 지난 날짜를 비우거나 오늘을 적을 뿐, 오늘 것이나 더 뒤 날짜는 건드리지 않는다.
+        같은 것은 한 번만 보낸다 — 날짜가 다른 두 기기가 서로 고쳐 쓰기를 되풀이하지 않게 */
     function syncShare() {
       if (!mine() || !st.plan || !st.week || st.pending || st.srvShare === undefined || st.monday !== W.weekOf(host.todayKey()).monday) return;
-      var want = shareNow(); if (want === (st.share || '')) return;
-      st.share = want; S().saveWorkoutShare(st.owner, want).then(null, function () {});
+      var key = host.todayKey(), cur = st.share || '', want = shareNow(), sig = key + '|' + want;
+      if (want === cur || cur >= key || st.sent === sig) return;
+      st.sent = sig; st.share = want; S().saveWorkoutShare(st.owner, want).then(null, function () {});
     }
     function saveWeek(w) {
       var monday = st.monday, old = st.week, had = st.exists, was = st.share || '';
