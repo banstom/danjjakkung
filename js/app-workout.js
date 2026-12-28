@@ -228,7 +228,7 @@
       var m = mine() ? now() : null; if (!m) return true;
       var d = st.day === null ? m.t : st.day, at = v ? v.indexOf(':') : -1, week = ['[data-act="gg-p-day"][data-v="' + d + '"]'];
       if (a === 'day') { st.day = Number(v); st.ask = false; host.focus(['[data-act="gg-p-day"][data-v="' + v + '"]']); render(true); }
-      else if (a === 'ask') { st.ask = !st.ask; host.focus([st.ask ? '.pl-ask .gg-day' : '[data-act="gg-p-ask"]']); render(true); }
+      else if (a === 'ask') { st.ask = !st.ask; host.focus([st.ask ? '.pl-ask .gg-day' : '[data-act="gg-p-ask"]']); render(true); if (st.ask) try { root.document.querySelector('.pl-ask').scrollIntoView({ block: 'center' }); } catch (e) {} } // 고를 것이 아래 탭에 가리지 않게
       else if (a === 'check') { var l = v.slice(0, at); change(m.eff[l] === d ? W.toggle(m, l, v.slice(at + 1)) : null, ['[data-act="gg-p-check"][data-v="' + v + '"]']); }
       else if (a === 'core') change(W.toggleCore(m, d, v), ['[data-act="gg-p-core"][data-v="' + v + '"]']);
       else if (a === 'cardio') change(W.toggleCardio(m, d, v), ['[data-act="gg-p-cardio"][data-v="' + v + '"]']);
