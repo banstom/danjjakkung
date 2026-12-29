@@ -17,7 +17,8 @@
   /** 성장판 홈의 계획 카드 */
   function card(m) {
     var mini = miniWeek(m.cells);
-    return btn('card pl-card', 'open', '<b>' + esc(m.title) + '</b>' + (m.ds ? '<span class="pl-ds">' + esc(m.ds) + '</span>' : '') + mini + '<span class="pl-go">' + esc(m.go) + ' ›</span>');
+    var h = '<b>' + esc(m.title) + '</b>' + (m.ds ? '<span class="pl-ds">' + esc(m.ds) + '</span>' : '') + mini;
+    return m.read ? '<section class="card pl-card pl-card--read">' + h + '</section>' : btn('card pl-card', 'open', h + '<span class="pl-go">' + esc(m.go) + ' ›</span>');
   }
   /** 앱 첫 화면 한 줄 */
   function band(text) { return btn('pl-band', 'band', '<span>' + esc(text) + '</span><b>계획 보기</b>'); }

@@ -28,9 +28,12 @@
 
     /** who = 'me' 내 칸 · 그 밖에는 짝꿍 한 줄(다 채운 날에만). fixed = 식사 탭처럼 늘 펼쳐 둘 때 */
     function cardHtml(who, fixed) {
-      if (who !== 'me') { var b = opt.board && opt.board(); if (b) return P.readCard(b); var s = P.shareText(st.theirs, host.todayKey()); return s ? '<p class="gg-tip pr-tip">' + s + '</p>' : ''; }
+      if (who !== 'me') { var b = opt.board && opt.board(); if (b) return P.readCard(b); return tip(P.shareText(st.theirs, host.todayKey())); }
       return ready() ? P.card({ week: st.week, t: P.weekOf(host.todayKey()).t, goal: goal(), train: opt.trained(), more: st.more, fixed: !!fixed }) : '';
     }
+    function tip(s) { return s ? '<p class="gg-tip pr-tip">' + s + '</p>' : ''; }
+    /** 내 것이 짝꿍에게 어떻게 보이는지. full = 몇 칸인지까지 */
+    function peekHtml(full) { var b = board(), key = host.todayKey(); return !b ? '' : full ? P.readCard(b) : tip(P.shareText(P.share(b.n, b.goal, key), key)); }
     /** 짝꿍에게 보내는 오늘 칸. 아직 못 받았으면 undefined */
     function board() { return ready() ? { n: st.week[P.weekOf(host.todayKey()).t], goal: goal() } : undefined; }
     function lost(e) { host.toast(e && e.code === 'permission-denied' ? '저장하지 못했어요 · 저장 규칙 배포 전이에요' : '저장하지 못했어요. 잠시 뒤 다시 해 주세요'); }
@@ -53,7 +56,7 @@
       else if (a === 'gg-r-goal') { var to = Math.max(P.MIN, Math.min(P.MAX, g + Number(v))); if (to !== g) save(Math.min(n, to + 1), to); }
       return true;
     }
-    return { tick: tick, stop: stop, act: act, board: board, cardHtml: cardHtml, _st: function () { return st; } };
+    return { tick: tick, stop: stop, act: act, board: board, peekHtml: peekHtml, cardHtml: cardHtml, _st: function () { return st; } };
   }
   RT.appProtein = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);

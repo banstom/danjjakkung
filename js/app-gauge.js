@@ -69,8 +69,10 @@
     function stop() { clearTimeout(later); later = null; unsub.forEach(function (f) { try { f(); } catch (e) {} }); unsub = []; if (wk) wk.stop(); if (pr) pr.stop(); reset(); }
     function ready() { return st.logs !== null && st.set !== undefined && st.share !== undefined; }
 
-    function theirItems() {
-      var its = (st.theirs && st.theirs.items) || {}, g = G.groupsFor(host.nameOf(host.partner()), host.nameOf(me())), out = {};
+    /** 공개 문서 → 상대 화면에 나오는 지표. mine = 내 것을 짝꿍이 볼 때 (미리보기) */
+    function theirItems(doc, mine) {
+      if (!doc) doc = st.theirs;
+      var its = (doc && doc.items) || {}, g = mine ? myGroups() : G.groupsFor(host.nameOf(host.partner()), host.nameOf(me())), out = {};
       Object.keys(its).forEach(function (k) { var m = G.metric(k); if (m && g.indexOf(m.group) >= 0) out[k] = its[k]; });
       return out;
     }
@@ -101,7 +103,7 @@
       return out;
     }
     function myPoints() { var o = {}; shown().forEach(function (m) { if (m.group !== 'inbody') { var l = G.series(logs(), m.k); if (l.length) o[m.k] = G.history(m.k, l); } }); return o; }
-    function theirPoints() { var o = {}, its = theirItems(); Object.keys(its).forEach(function (k) { o[k] = its[k].h; }); return o; }
+    function pointsOf(its) { var o = {}; Object.keys(its).forEach(function (k) { o[k] = its[k].h; }); return o; }
     function mineModel() {
       var c = conf(), its = items(), today = todayKey();
       var rows = shown().map(function (m) {
@@ -126,9 +128,9 @@
       });
       return { date: date, rows: rows };
     }
-    function theirsModel() {
-      var its = theirItems(), unit = conf().unit;
-      return { pname: host.nameOf(host.partner()), goal: (st.theirs && st.theirs.goal) || '', charts: charts(theirPoints()), rows: G.METRICS.filter(function (m) { return its[m.k]; }).map(function (m) {
+    function theirsModel(doc) {
+      var d = doc || st.theirs, its = theirItems(d, !!doc), unit = conf().unit;
+      return { pname: host.nameOf(doc ? me() : host.partner()), goal: (d && d.goal) || '', charts: charts(pointsOf(its)), rows: G.METRICS.filter(function (m) { return its[m.k]; }).map(function (m) {
         var t = G.itemText(m.k, its[m.k], unit); return { name: m.name, date: its[m.k].date, main: t.main, more: t.more };
       }) };
     }
@@ -150,9 +152,16 @@
       if (pr) plus('protein', '단백질 칸', '오늘 몇 칸인지 보여요', '다 채운 날에만 보여요');
       return { pname: pname, rows: rows };
     }
+    /** 상대에게는 이렇게 보여요: 지금 고른 것(저장 전)으로 공개 문서를 만들어, 짝꿍 탭과 같은 그림으로 그린다 */
+    function peekModel() {
+      var c = conf(), m = st.modes, doc = { goal: c.goal, items: G.build(logs(), m, c.groups) };
+      return { pname: host.nameOf(host.partner()), myName: host.nameOf(me()), theirs: theirsModel(doc),
+        workout: wk ? wk.peekHtml(m.workout === 'val') : '', protein: pr ? pr.peekHtml(m.protein === 'val') : '', inch: ['waist', 'hip'].some(function (k) { return doc.items[k] && doc.items[k].mode === 'val'; }) };
+    }
     function screenHtml() {
       if (wk && wk.isOpen()) return wk.screenHtml();
       if (st.view === 'form' && st.form) return V.form(formModel());
+      if (st.view === 'peek' && st.modes) return V.peek(peekModel());
       if (st.view === 'share' && st.modes) return V.share(shareModel());
       if (st.view === 'setup' || (!st.off && ready() && st.who === 'me' && !conf().groups.length)) return V.setup(setupModel());
       return V.home({ notice: st.who === 'me' && ready() && !conf().open, plan: cards(st.who), who: st.who, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), off: st.off, loading: st.who === 'me' ? !ready() : st.theirs === undefined, mine: ready() ? mineModel() : null, theirs: theirsModel() });
@@ -173,7 +182,7 @@
       if (quiet) return;
       host.focus(['[data-act="gg-open"]']); render(true); top();
     }
-    function back() { if (wk && wk.isOpen()) { if (!wk.back()) home('[data-act="gg-p-open"]'); } else if (st.form && st.form.confirm) { st.form.confirm = false; host.focus(['[data-act="gg-del"]']); render(true); } else if (st.view === 'home') close(); else home(); }
+    function back() { if (wk && wk.isOpen()) { if (!wk.back()) home('[data-act="gg-p-open"]'); } else if (st.form && st.form.confirm) { st.form.confirm = false; host.focus(['[data-act="gg-del"]']); render(true); } else if (st.view === 'peek') go('share', '[data-act="gg-peek"]'); else if (st.view === 'home') close(); else home(); }
 
     function fill(date, unit) {
       var l = logOf(date), v = {};
@@ -245,7 +254,7 @@
       if (a === 'gg-p-inbody' || a === 'gg-inbody') { if (inbodyModel() && (a === 'gg-inbody' || wk.mine())) { st.fromPlan = a === 'gg-p-inbody'; st.form = fill(todayKey(), conf().unit); st.form.only = 'inbody'; go('form'); } return true; }
       if (wk && a.indexOf('gg-p-') === 0) return wk.act(a, v);
       if (a === 'gg-close') close();
-      else if (a === 'gg-back') { if (wk && wk.isOpen()) back(); else home(); }
+      else if (a === 'gg-back') { if (st.view === 'peek' || (wk && wk.isOpen())) back(); else home(); }
       else if (a === 'gg-who') { st.who = v; host.focus(['[data-act="gg-who"][data-v="' + v + '"]']); render(true); }
       else if (a === 'gg-setup') { st.setup = null; go('setup'); }
       else if (a === 'gg-group') { if (!st.setup) setupModel(); var g = st.setup.groups, i = g.indexOf(v); if (i >= 0) g.splice(i, 1); else g.push(v); host.focus(['[data-act="gg-group"][data-v="' + v + '"]']); render(true); }
@@ -262,6 +271,7 @@
       else if (a === 'gg-open-all') { if (ready() && !conf().open) saveShare(G.openModes(conf().modes)); }
       else if (a === 'gg-mode') { var p = v.split(':'), n = Object.assign({}, st.modes); n[p[0]] = p[1]; st.modes = n; host.focus(['[data-act="gg-mode"][data-v="' + v + '"]']); render(true); }
       else if (a === 'gg-private') { var o = {}; G.METRICS.forEach(function (m) { o[m.k] = 'no'; }); o.workout = o.protein = 'pct'; st.modes = o; host.focus(['[data-act="gg-private"]']); render(true); }
+      else if (a === 'gg-peek') { if (st.modes && ready()) go('peek'); }
       else if (a === 'gg-share-save') { if (st.modes) saveShare(st.modes); }
       else return false;
       return true;

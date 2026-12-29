@@ -125,11 +125,20 @@
           }).join('') + '</div><p class="gg-row__ds">' + esc(r.preview) + '</p></div>';
       }).join('') + '</div>' +
       '<p class="gg-note">가린 것은 상대 화면에서 빠지고, 가렸다는 표시도 나오지 않아요. 이미 본 수치는 기억할 수 있어요.</p>' +
+      '<button type="button" class="ghost-btn gg-more" data-act="gg-peek">' + esc(m.pname) + ' 님에게는 이렇게 보여요</button>' +
       '<button type="button" class="solid-btn solid-btn--full gg-main" data-act="gg-share-save">이대로 저장하기</button>' +
       '<button type="button" class="ghost-btn gg-more" data-act="gg-private">모두 가리기</button></div>';
   }
 
-  var api = { NAME: NAME, esc: esc, bar: bar, day: day, entry: entry, home: home, setup: setup, form: form, share: share };
+  /** 상대에게는 이렇게 보여요 (미리보기). 짝꿍 탭과 같은 조각을 쓰고, 눌리는 것은 아래 두 단추뿐 */
+  function peek(m) {
+    return '<div class="mscreen gg">' + bar(m.pname + ' 님 화면 미리보기', 'gg-back', '가릴 것 정하기로 돌아가기') + '<p class="gg-lead">지금 고른 대로 저장하면 ' + esc(m.pname) + ' 님에게 이렇게 보여요.</p>' +
+      hero({ who: 'partner', pname: m.myName, theirs: m.theirs }) + m.workout + m.protein + theirs(m.theirs) +
+      (m.workout ? '<p class="gg-note">운동 계획의 내용은 가리기와 상관없이 읽을 수 있어요.</p>' : '') + (m.inch ? '<p class="gg-note">둘레 단위는 ' + esc(m.pname) + ' 님이 고른 인치나 cm로 보여요.</p>' : '') +
+      '<button type="button" class="solid-btn solid-btn--full gg-main" data-act="gg-share-save">이대로 저장하기</button><button type="button" class="ghost-btn gg-more" data-act="gg-back">더 고치기</button></div>';
+  }
+
+  var api = { NAME: NAME, esc: esc, bar: bar, day: day, entry: entry, home: home, setup: setup, form: form, share: share, peek: peek };
   root.RT = root.RT || {};
   root.RT.viewGauge = api;
   if (NODE) module.exports = api;

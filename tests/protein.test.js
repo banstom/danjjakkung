@@ -107,3 +107,19 @@ test('PR12 짝꿍 성장판: 목표 · 이번 주 · 단백질 · 그림이 보�
   h.cb.bb({ day: '2026-12-27', w: ['A1', '', '', '', '', '', ''], p: null }); x = h.html(); assert.doesNotMatch(x, /웨이트 1번|오늘 단백질/);
   h.cb.bb({ day: '2026-12-29', w: ['<b>', 1, null], p: { n: 99, goal: '4' } }); assert.doesNotThrow(() => h.html()); assert.doesNotMatch(h.html(), /<b><b>/);
 });
+test('PR13 미리보기: 저장 전 고른 대로, 짝꿍이 실제로 보는 화면과 같다', async () => {
+  const h = harness('다진', '준민'), P2 = { from: '', to: '', secs: [{ k: 'A', t: '', items: [{ id: 'xaaa', n: '가', s: '', c: '' }] }, { k: 'B', t: '', items: [{ id: 'xbbb', n: '나', s: '', c: '' }] }] };
+  h.cb.pa(null); h.cb.pwa({ n: { 1: 4 } }); h.cb.wa(P2); h.cb.wwa({ done: ['A:xaaa'] }); h.cb.wsa(''); h.c.tick(); h.click('gg-open');
+  h.cb.sa({ goal: '탄탄한 몸', groups: ['tape', 'inbody'], unit: 'in', modes: {}, open: false });
+  h.cb.la([{ date: '2026-12-13', v: { waist: 71.12, smm: 20.5 } }, { date: '2026-12-27', v: { waist: 69.3, smm: 20.9 } }]);
+  h.click('gg-share'); h.click('gg-mode', 'waist:pct'); h.click('gg-mode', 'smm:no'); const n = h.boards.length; h.click('gg-peek');
+  let x = h.html(); assert.match(x, /다진 님의 목표[\s\S]*탄탄한 몸[\s\S]*웨이트 1번[\s\S]*80g<\/b>[\s\S]*처음과 비교한 둘레/); assert.doesNotMatch(x, /20\.9|골격근|69\.3|27\.3|가림|gg-p-open|gg-r-|gg-setup/);
+  assert.equal(h.boards.length, n, '미리보기는 아무것도 보내지 않음'); assert.equal(h.c._st().set.open, false);
+  // 같은 값을 짝꿍 화면에 넣으면 같은 조각이 나온다
+  const j = harness('준민', '다진'), part = (s) => s.slice(s.indexOf('<section class="card gg-hero'), s.lastIndexOf('</div></div>')); h.click('gg-back'); assert.match(h.html(), /가릴 것 정하기/); assert.match(h.html(), /data-v="smm:no" aria-pressed="true"/);
+  h.click('gg-peek'); const peek = h.html(); h.click('gg-share-save'); h.c.tick(); await wait(560);
+  j.cb.pa(null); j.cb.pwa(null); j.cb.wb(P2); j.cb.wsb(''); j.click('gg-open'); j.click('gg-who', 'partner'); j.cb.gsb(h.c._st().share); j.cb.bb(h.boards.at(-1)); const real = j.html();
+  for (const re of [/<section class="card gg-hero[\s\S]*?<\/section>/, /<span class="pl-mini" [\s\S]*?<\/span><\/span>/, /<section class="card pr"[\s\S]*?<\/section>/, /<section class="card gg-chart"[\s\S]*?<\/section>/, /<div class="card gg-list">[\s\S]*?<\/p><\/div><\/div>/]) assert.equal(peek.match(re)[0], real.match(re)[0]);
+  h.click('gg-share'); h.click('gg-mode', 'workout:pct'); h.click('gg-mode', 'protein:pct'); h.click('gg-peek'); x = h.html(); assert.doesNotMatch(x, /pl-mini|80g/); assert.match(x, /오늘 단백질 다 채웠어요/);
+  h.click('gg-back'); h.click('gg-private'); h.click('gg-peek'); assert.match(h.html(), /보여 준 기록이 여기에/); assert.doesNotMatch(h.html(), /gg-chart/); h.c.back(); h.c.back(); assert.match(h.html(), /내 지표/); h.c.stop();
+});
