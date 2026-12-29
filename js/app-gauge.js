@@ -92,7 +92,7 @@
         return { name: m.name, val: valText(m.k, p), lines: lines.filter(Boolean), on: on, chip: !on ? '나만 보기' : it.mode === 'pct' ? '변화율 공개' : m.k === 'shot' ? '개수 공개' : '수치 공개' };
       }).filter(Boolean);
       var all = logs().slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-      return { goal: c.goal, charts: charts(), hasToday: !!logOf(today), rows: rows, more: all.length > st.shown,
+      return { goal: c.goal, addInbody: c.groups.indexOf('inbody') < 0 && myGroups().indexOf('inbody') >= 0, charts: charts(), hasToday: !!logOf(today), rows: rows, more: all.length > st.shown,
         days: all.slice(0, st.shown).map(function (l) { return { date: l.date, what: G.GROUPS.filter(function (g) { return G.METRICS.some(function (m) { return m.group === g.id && G.valueOf(l, m.k) !== null; }); }).map(function (g) { return g.name; }).join(' · ') }; }) };
     }
     /** 위에 얹는 카드들: 운동 계획 · 단백질 */
@@ -234,7 +234,7 @@
       if (a === 'gg-open') { open(); return true; }
       if (!st.open) return false;
       if (pr && a.indexOf('gg-r-') === 0) return pr.act(a, v);
-      if (a === 'gg-p-inbody') { if (inbodyModel()) { st.fromPlan = true; st.form = fill(todayKey(), conf().unit); st.form.only = 'inbody'; go('form'); } return true; }
+      if (a === 'gg-p-inbody' || a === 'gg-inbody') { if (inbodyModel() && (a === 'gg-inbody' || wk.mine())) { st.fromPlan = a === 'gg-p-inbody'; st.form = fill(todayKey(), conf().unit); st.form.only = 'inbody'; go('form'); } return true; }
       if (wk && a.indexOf('gg-p-') === 0) return wk.act(a, v);
       if (a === 'gg-close') close();
       else if (a === 'gg-back') { if (wk && wk.isOpen()) back(); else home(); }

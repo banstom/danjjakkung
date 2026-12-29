@@ -40,6 +40,7 @@
     var h = '<div class="gg-goal"><p>' + (m.goal ? '목표 · ' + esc(m.goal) : '목표를 정하면 여기에 보여요') + '</p><button type="button" class="text-btn" data-act="gg-setup">목표 · 지표 바꾸기</button></div>';
     h += m.charts.map(chart).join('');
     h += '<button type="button" class="solid-btn solid-btn--full gg-main" data-act="gg-add">' + (m.hasToday ? '오늘 기록 고치기' : '오늘 기록하기') + '</button>';
+    if (m.addInbody) h += '<button type="button" class="ghost-btn gg-more" data-act="gg-inbody">인바디 적기</button>'; // 한 번 적으면 「오늘 기록하기」에 같이 나온다
     if (!m.rows.length) return h + '<div class="card gg-empty"><p>첫 기록을 남기면, 다음부터 얼마나 달라졌는지 보여 줘요.</p></div>';
     h += '<h2 class="asec">내 지표</h2><div class="card gg-list">' + m.rows.map(function (r) {
       return '<div class="gg-row"><div class="gg-row__tx"><p class="gg-row__nm">' + esc(r.name) + ' <b>' + esc(r.val) + '</b></p>' + r.lines.map(function (l) { return '<p class="gg-row__ds">' + esc(l) + '</p>'; }).join('') + '</div>' +

@@ -76,6 +76,14 @@ test('PR8 준민이 보는 다진 계획에는 인바디 · 단백질 칸이 없
   const h = harness('준민', '다진'); h.cb.pa(null); h.cb.pwa(null); h.cb.wb(PLAN); h.cb.wsb(''); h.click('gg-open'); h.click('gg-who', 'partner'); h.click('gg-p-open');
   assert.match(h.html(), /다진 님 운동 계획/); assert.doesNotMatch(h.html(), /인바디/); h.click('gg-p-inbody'); assert.doesNotMatch(h.html(), /gg-smm/); h.click('gg-p-tab', 'food'); assert.doesNotMatch(h.html(), /gg-r-tap/);
 });
+test('PR10 준민 인바디: 버튼으로 처음 적으면 켜지고 슈팅 기록은 그대로, 다진에게는 고르기 전까지 안 감', () => {
+  const h = harness('준민', '다진'); h.click('gg-open'); h.cb.la([{ date: '2026-12-29', v: { made: 7, tries: 10 } }]);
+  h.click('gg-inbody'); assert.match(h.html(), /id="gg-smm"/); assert.doesNotMatch(h.html(), /gg-made|gg-waist/);
+  h.c.input('gg-smm', '33.3'); h.click('gg-save'); const s = h.saved.pop();
+  assert.deepEqual(s.log.v, { smm: 33.3, made: 7, tries: 10 }); assert.deepEqual(s.set.groups, ['shot', 'inbody']); assert.deepEqual(s.share.items, {});
+  h.click('gg-back'); assert.match(h.html(), /단짝 성장판/); assert.match(h.html(), /33\.3 kg/); assert.doesNotMatch(h.html(), /data-act="gg-inbody"/);
+  h.click('gg-add'); assert.match(h.html(), /id="gg-made"/); assert.match(h.html(), /id="gg-smm"[^>]*value="33\.3"/); assert.doesNotMatch(h.html(), /gg-waist/);
+});
 test('PR9 파일이 index · 서비스워커에, 규칙은 본인만', () => {
   for (const f of ['js/protein.js', 'js/app-protein.js']) { assert.ok(read('index.html').includes(f)); assert.ok(read('sw.js').includes(f)); }
   assert.match(read('firestore.rules'), /match \/protein\/\{uid\} \{\s*allow read: if isMember\(\) && request\.auth\.uid == uid;/);

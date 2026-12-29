@@ -134,15 +134,16 @@ test('GG10 색은 토큰만 · 파일이 index · 서비스워커에 · 규칙�
   assert.doesNotMatch(V.home({ who: 'partner', meName: 'a', pname: 'b', theirs: { goal: '<img>', rows: [] } }), /<img>/);
 });
 
-test('GG11 사람마다 맞는 지표만: 준민은 슈팅, 다진은 줄자 · 인바디 · 전에 고른 다른 묶음도 안 보임', () => {
-  assert.deepEqual(G.groupsFor('준민', '다진'), ['shot']);
+test('GG11 사람마다 맞는 지표만: 준민은 슈팅 · 인바디, 다진은 줄자 · 인바디 · 전에 고른 다른 묶음도 안 보임', () => {
+  assert.deepEqual(G.groupsFor('준민', '다진'), ['shot', 'inbody']);
   assert.deepEqual(G.groupsFor('다진', '준민'), ['tape', 'inbody']);
   assert.deepEqual(G.groupsFor('곰', '준민'), ['tape', 'inbody']);
   assert.equal(G.groupsFor('곰', '토끼').length, 3);
   const d = harness(); d.c.tick(); d.click('gg-open');
   assert.match(d.c.screenHtml(), /줄자/); assert.doesNotMatch(d.c.screenHtml(), /슈팅/);
   const j = harness('준민', '다진'); j.c.tick(); j.click('gg-open');
-  assert.match(j.c.screenHtml(), /슈팅/); assert.doesNotMatch(j.c.screenHtml(), /줄자|인바디/);
+  assert.match(j.c.screenHtml(), /슈팅/); assert.doesNotMatch(j.c.screenHtml(), /줄자/);
   j.c._st().set = { goal: '', groups: ['tape', 'shot'], unit: 'in', modes: {} };
+  assert.match(j.c.screenHtml(), /gg-inbody/); assert.doesNotMatch(d.c.screenHtml(), /data-act="gg-inbody"/);
   j.click('gg-add'); assert.doesNotMatch(j.c.screenHtml(), /허리/); assert.match(j.c.screenHtml(), /찬 개수/);
 });

@@ -251,7 +251,7 @@
       close(); return false;
     }
 
-    return { tick: tick, stop: stop, isOpen: function () { return !!st.view && (st.view === 'text' || !!st.plan); }, close: close, back: back, act: act, input: input, screenHtml: screenHtml, trained: function () { return !st.off && mine() && doneToday(); }, cardHtml: cardHtml, bandHtml: bandHtml, entryText: entryText, _st: function () { return st; } };
+    return { mine: mine, tick: tick, stop: stop, isOpen: function () { return !!st.view && (st.view === 'text' || !!st.plan); }, close: close, back: back, act: act, input: input, screenHtml: screenHtml, trained: function () { return !st.off && mine() && doneToday(); }, cardHtml: cardHtml, bandHtml: bandHtml, entryText: entryText, _st: function () { return st; } };
   }
   RT.appWorkout = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
