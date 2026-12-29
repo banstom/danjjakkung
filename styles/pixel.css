@@ -140,6 +140,9 @@
 [data-skin="pixel"] .pl-week { gap: 2px; }
 [data-skin="pixel"] .pl-week button { margin: 2px; border-radius: 0; box-shadow: var(--px-frame-2); }
 [data-skin="pixel"] .pl-mini span { border-radius: 0; }
+[data-skin="pixel"] .pr-cells button { margin: 2px; border-radius: 0; }
+[data-skin="pixel"] .pr-cells button:not(.is-plus) { box-shadow: var(--px-frame-2); }
+[data-skin="pixel"] .pr-cells .is-plus { border-color: var(--ol); }
 [data-skin="pixel"] .pl-band { margin-left: 3px; margin-right: 3px; width: calc(100% - 6px); border-radius: 0; box-shadow: var(--px-frame); }
 [data-skin="pixel"] :is(.pl-row, .pl-meal):not(:last-child) { border-bottom: 0; background-image: linear-gradient(90deg, var(--sh) 50%, transparent 50%); background-size: 6px 3px; background-repeat: repeat-x; background-position: bottom; }
 
@@ -850,4 +853,12 @@
 [data-skin="pixel"]:not([data-font="plain"]) .gg .pl-para { font-size: 15px; font-family: var(--px-font-14); }
 [data-skin="pixel"]:not([data-font="plain"]) .pl-rec { font-size: 12px; font-family: var(--px-font-11); }
 [data-skin="pixel"]:not([data-font="plain"]) .pl-text { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pr-n { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pr-n b { font-size: 24px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pr-n small { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pr-cells b { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pr-cells small { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pr-h { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pr-goal { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .pr-goal .gg-chip { font-size: 15px; font-family: var(--px-font-14); }
 /* ── 글씨 크기 표 끝 ── */

@@ -22,6 +22,7 @@ function prefsOf(doc) {
     todo: !(doc && doc.todoNotify === false), // 함께 할 일 알림 (v38, users.todoNotify — 없으면 켬)
     miss: !(doc && doc.missNotify === false), // 아침 8시 어제 놓친 루틴 알림 (v41, users.missNotify — 없으면 켬)
     due: !(doc && doc.dueNotify === false), // 아침 9시 오늘까지인 할 일 알림 (v93, users.dueNotify — 없으면 켬)
+    pro: !(doc && doc.proNotify === false), // 저녁 7시 단백질 칸 알림 (v95, users.proNotify — 없으면 켬)
     map: !(doc && doc.mapNudge === false), // 단짝 지도 새 방문 알림 (v54, users.mapNudge — 없으면 켬)
     focusStart: !(doc && doc.focusStart === false), // 짝꿍 집중 시작 알림 (F2, users.focusStart — 없으면 켬)
     focusCall: !(doc && doc.focusCall === false) }; // 같이 하자 받기 (F2, users.focusCall — 없으면 켬)
@@ -131,6 +132,17 @@ function dueTodoMessage({ todos, hide }) {
   return { title: TITLE, body: `📌 오늘까지 해야 할 일이 ${names.length}개 있어요 · ${names.join(', ')}` };
 }
 
+/** 'YYYY-MM-DD' → 그 주 월요일과 요일 번호(0=월) */
+function weekOf(key) { const t = (new Date(key + 'T00:00:00Z').getUTCDay() + 6) % 7; return { monday: addDays(key, -t), t }; }
+/** 저녁 7시 단백질 칸 (v95): 두 칸 이상 남았을 때만. 이번 주 · 지난주에 한 번도 안 썼으면(used=false) 보내지 않는다 */
+function proteinMessage({ goal, n, used, hide }) {
+  const left = goal - (Number.isInteger(n) ? n : 0);
+  if (!used || !Number.isInteger(goal) || left < 2) return null;
+  if (hide) return { title: TITLE, body: '🥚 오늘 채울 칸이 남아 있어요' };
+  const num = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'][left];
+  return { title: TITLE, body: `🥚 단백질이 ${num} 칸 남았어요 · ` + (n ? '셰이크 한 잔이면 한 칸이에요' : '먹고 안 눌렀다면 지금 눌러요') };
+}
+
 /** 단짝 지도 (v54): places 문서가 바뀌었을 때 새로 생긴 방문 → [{ id, createdBy }] (전에 없던 id 만, 만든 사람이 있는 것만) */
 function newVisits(before, after) {
   const had = new Set(((before && before.visits) || []).map((v) => v && v.id));
@@ -211,4 +223,4 @@ function weeklyMessage({ allDays, together }) {
   return { title: TITLE, body: '📅 이번 주도 수고했어요 · 한 주를 돌아볼까요?' };
 }
 
-module.exports = { focusEvents, focusStartMessage, focusCallMessage, focusLongMessage, focusCloseMessage, newVisits, mapMessage, TITLE, kstParts, addDays, prefsOf, checkMessage, activeOn, aliveOn, restOn, dueRemind, remindMessage, kungMessage, cleanRoutines, allDoneDays, weeklyMessage, todoMessage, dueTodosFor, dueTodoMessage, whenOf, dueAt, dueMorning, atMessage, missMessage };
+module.exports = { focusEvents, focusStartMessage, focusCallMessage, focusLongMessage, focusCloseMessage, newVisits, mapMessage, TITLE, kstParts, addDays, prefsOf, checkMessage, activeOn, aliveOn, restOn, dueRemind, remindMessage, kungMessage, cleanRoutines, allDoneDays, weeklyMessage, todoMessage, dueTodosFor, dueTodoMessage, weekOf, proteinMessage, whenOf, dueAt, dueMorning, atMessage, missMessage };

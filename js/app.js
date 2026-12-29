@@ -62,6 +62,7 @@
     reviewMonthView: null, // 돌아보기 달 보기 모양 (users/<uid>.reviewMonthView, v54) — card | strip | null(아직 안 고름 → 루틴 수로)
     routineView: 'time', // 루틴 묶어 보기 (users/<uid>.routineView, v44) — time | kind | manual
     missNotifyOn: true,  // 아침 8시 어제 놓친 루틴 알림 (users/<uid>.missNotify, 없으면 켬, v41)
+    proNotifyOn: true,   // 저녁 7시 단백질 칸 알림 (users/<uid>.proNotify, 없으면 켬, v95)
     dueNotifyOn: true,   // 아침 9시 오늘까지인 할 일 알림 (users/<uid>.dueNotify, 없으면 켬, v93)
     prefsReady: false,
     push: { busy: false, error: '', info: '' },
@@ -126,7 +127,7 @@
     var q = lk.tab ? [null, lk.tab] : null;
     var mq = /[?&]map=(\d{5})/.exec(root.location.search || ''); // v54 단짝 지도 알림 → 그 지역 시트
     var rq = /[?&]recap=(\d{4}(?:-\d{2})?)/.exec(root.location.search || ''); // 결산 알림 → 그 결산 카드
-    var oq = /[?&]open=(question|eat)/.exec(root.location.search || ''); // 교환 쪽지 · eat(쿠키) 기능 알림 → 그 화면
+    var oq = /[?&]open=(question|eat|gauge)/.exec(root.location.search || ''); // 교환 쪽지 · eat(쿠키) 기능 알림 → 그 화면
     if (oq) { state.pendingOpen = oq[1]; if (!q) q = [null, 'all']; }
     if (rq) { state.recap.pending = rq[1]; state.review.mode = 'recap'; q = [null, 'look']; }
     else if (lk.view) state.review.mode = lk.view;
@@ -254,7 +255,7 @@
     'routine-view': 'data-v', 'pick-kind': 'data-v', 'rt-order': null, 'rt-order-done': null, 'rt-move': 'data-key',
     'when-mode': 'data-v', 'when-cue': 'data-v', 'when-remind': null, 'when-clear-at': null,
     'rest-open': null, 'rest-from': 'data-v', 'rest-until': 'data-v', 'rest-save': null, 'rest-cancel': null, 'wake-routine': 'data-key',
-    'open-notify': null, 'close-notify': null, 'open-theme': null, 'close-theme': null, 'pick-theme': 'data-key', 'theme-mode': 'data-v', 'theme-font': 'data-v', 'theme-group': 'data-v', 'pick-color': 'data-key', 'reset-colors': null, 'push-on': null, 'push-off': null, 'push-test': null, 'pref-partner': null, 'pref-hide': null, 'pref-weekly': null, 'pref-todo': null, 'pref-map': null, 'pref-miss': null, 'pref-due': null, 'pref-fstart': null, 'pref-fcall': null, 'rt-focus': 'data-v', 'rt-fcat': 'data-v', 'rt-fmin': 'data-v', 'send-kung': null, 'open-grow': null, 'close-grow': null, 'open-quest': null,
+    'open-notify': null, 'close-notify': null, 'open-theme': null, 'close-theme': null, 'pick-theme': 'data-key', 'theme-mode': 'data-v', 'theme-font': 'data-v', 'theme-group': 'data-v', 'pick-color': 'data-key', 'reset-colors': null, 'push-on': null, 'push-off': null, 'push-test': null, 'pref-partner': null, 'pref-hide': null, 'pref-weekly': null, 'pref-todo': null, 'pref-map': null, 'pref-miss': null, 'pref-due': null, 'pref-pro': null, 'pref-fstart': null, 'pref-fcall': null, 'rt-focus': 'data-v', 'rt-fcat': 'data-v', 'rt-fmin': 'data-v', 'send-kung': null, 'open-grow': null, 'close-grow': null, 'open-quest': null,
     tab: 'data-tab', 'todo-toggle': 'data-id', 'todo-focus': 'data-id', 'todo-edit': 'data-id', 'todo-more': 'data-key', 'todo-donelist': 'data-key', 'todo-add': 'data-key',
     'todo-due': 'data-v', 'todo-cancel': null, 'todo-delete': null, 'sched-mode': 'data-mode', 'sched-day': 'data-day', 'sched-open-day': null, 'sched-week': 'data-dir',
     'sched-thisweek': null, 'event-add': null, 'event-open': 'data-at', 'event-edit': null, 'event-cancel': null, 'event-delete': null, 'ev-skip': 'data-v', 'ev-unskip': 'data-v',
@@ -682,6 +683,7 @@
     else if (act === 'pref-fcall') setFocusPref('focusCall', 'focusCallOn', !state.focusCallOn);
     else if (act === 'pref-miss') setMissNotify(!state.missNotifyOn);
     else if (act === 'pref-due') setDueNotify(!state.dueNotifyOn);
+    else if (act === 'pref-pro') setFocusPref('proNotify', 'proNotifyOn', !state.proNotifyOn);
     else if (act === 'open-grow') { state.growOpen = true; state.sheetEntering = true; focusAfter = ['[data-act="close-grow"]']; focusInSheet = true; render(true); }
     else if (act === 'close-grow') closeGrow();
     else if (act === 'open-quest') openLook('week');
@@ -2156,7 +2158,7 @@
   var REMIND_TIMES = [];
   for (var hh = 17; hh <= 23; hh++) { REMIND_TIMES.push((hh < 10 ? '0' : '') + hh + ':00', (hh < 10 ? '0' : '') + hh + ':30'); }
   var DEFAULT_PREFS = { partner: true, remindAt: null, hide: false };
-  function currentPrefs() { return Object.assign({}, DEFAULT_PREFS, state.prefs || {}, { qRemind: !(state.userDoc && state.userDoc.qRemind === false), qPartner: !(state.userDoc && state.userDoc.qPartner === false), weekly: state.weeklyOn, recap: state.recapOn, todo: state.todoNotifyOn, miss: state.missNotifyOn, due: state.dueNotifyOn, map: state.mapNudgeOn, fstart: state.focusStartOn, fcall: state.focusCallOn }); }
+  function currentPrefs() { return Object.assign({}, DEFAULT_PREFS, state.prefs || {}, { qRemind: !(state.userDoc && state.userDoc.qRemind === false), qPartner: !(state.userDoc && state.userDoc.qPartner === false), weekly: state.weeklyOn, recap: state.recapOn, todo: state.todoNotifyOn, miss: state.missNotifyOn, due: state.dueNotifyOn, pro: state.proNotifyOn, map: state.mapNudgeOn, fstart: state.focusStartOn, fcall: state.focusCallOn }); }
   function notifyModel() {
     var P = RT.push;
     return {
@@ -2240,6 +2242,7 @@
     if (state.tab !== 'all') setTab('all');
     if (f === 'question' && qc && !qc.isOpen()) qc.open();
     if (f === 'eat' && ec && !ec.isOpen()) ec.open();
+    if (f === 'gauge' && gc && !gc.isOpen()) gc.open(); // 저녁 단백질 알림
   }
   /** eat(쿠키) 기능 → 단짝 지도 칠하기: 그 시·군·구에 오늘 방문 기록 (지도의 「다녀왔어요」와 같은 쓰기) */
   function paintFromEat(code, food) {
@@ -4563,7 +4566,7 @@
     root.navigator.serviceWorker.addEventListener('message', function (ev) {
       var d = ev.data || {}, lk2 = lookLink(String(d.link || '')), q = lk2.tab ? [null, lk2.tab] : null;
       var mq = /[?&]map=(\d{5})/.exec(String(d.link || ''));
-      var oq2 = /[?&]open=(question|eat)/.exec(String(d.link || ''));
+      var oq2 = /[?&]open=(question|eat|gauge)/.exec(String(d.link || ''));
       if (d.type === 'open' && oq2) { state.pendingOpen = oq2[1]; openPendingFeature(); return; }
       if (d.type === 'open' && mq) { state.pendingMap = mq[1]; openPendingMap(); return; } // 아직 준비 중이면 ready() 가 연다
       var rq2 = /[?&]recap=(\d{4}(?:-\d{2})?)/.exec(String(d.link || '')); // 결산 알림: 앱이 이미 열려 있을 때도 그 결산으로 (11-23 점검 AI)
@@ -4686,6 +4689,7 @@
         state.todoNotifyOn = !(doc && doc.todoNotify === false);
         state.missNotifyOn = !(doc && doc.missNotify === false);
         state.dueNotifyOn = !(doc && doc.dueNotify === false);
+        state.proNotifyOn = !(doc && doc.proNotify === false);
         state.mapNudgeOn = !(doc && doc.mapNudge === false);
         state.focusStartOn = !(doc && doc.focusStart === false);
         state.focusCallOn = !(doc && doc.focusCall === false);

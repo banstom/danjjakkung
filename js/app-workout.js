@@ -127,7 +127,7 @@
       if (st.view === 'edit' && p) return V.edit({ period: p.from || p.to ? (p.from ? dayText(p.from) : '') + ' ~ ' + (p.to ? dayText(p.to) : '') : '', secs: p.secs.map(function (x) { return { title: secTitle(x), items: x.items, full: x.items.length >= W.MAX.items }; }) });
       var m = mine() ? now() : null;
       function pick(k) { return p.secs.filter(function (x) { return x.k === k && x.items.length; }); }
-      return V.screen({ mine: mine(), owner: host.nameOf(st.owner), tab: st.tab, tape: mine() && opt.hasTape(), loading: mine() && !m, food: pick('food'), care: pick('care'), work: m ? workModel(m) : null, read: mine() ? null : readModel() });
+      return V.screen({ mine: mine(), owner: host.nameOf(st.owner), tab: st.tab, tape: mine() && opt.hasTape(), loading: mine() && !m, food: pick('food'), care: pick('care'), work: m ? workModel(m) : null, read: mine() ? null : readModel(), protein: mine() && st.tab === 'food' && opt.protein ? opt.protein() : '', inbody: mine() && st.tab === 'work' && opt.inbody ? opt.inbody() : null });
     }
 
     // ── 저장 ──
@@ -251,7 +251,7 @@
       close(); return false;
     }
 
-    return { tick: tick, stop: stop, isOpen: function () { return !!st.view && (st.view === 'text' || !!st.plan); }, close: close, back: back, act: act, input: input, screenHtml: screenHtml, cardHtml: cardHtml, bandHtml: bandHtml, entryText: entryText, _st: function () { return st; } };
+    return { tick: tick, stop: stop, isOpen: function () { return !!st.view && (st.view === 'text' || !!st.plan); }, close: close, back: back, act: act, input: input, screenHtml: screenHtml, trained: function () { return !st.off && mine() && doneToday(); }, cardHtml: cardHtml, bandHtml: bandHtml, entryText: entryText, _st: function () { return st; } };
   }
   RT.appWorkout = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);

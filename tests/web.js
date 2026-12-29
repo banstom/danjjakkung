@@ -258,6 +258,7 @@ async function open(browser, name, opts = {}) {
     if (/^gauge(Share)?\//.test(p) && p.split('/')[1] !== uid) throw new Error('permission-denied');
     // 운동 계획: 계획은 둘 다 · 체크와 완료 날짜는 본인만
     if ((/^workout\/[^/]+\/weeks\//.test(p) || p.startsWith('workoutShare/')) && p.split('/')[1] !== uid) throw new Error('permission-denied');
+    if (/^protein(Share)?\//.test(p) && p.split('/')[1] !== uid) throw new Error('permission-denied');
     // 교환 쪽지: 내 쪽지 칸만 · 지우기 없음 / 그날 질문 지우기 없음
     if (/^qdays\/[^/]+\/a\//.test(p)) { if (p.split('/')[3] !== uid || d === null) throw new Error('permission-denied'); }
     if (/^qdays\/[^/]+$/.test(p) && d === null) throw new Error('permission-denied');
@@ -2003,6 +2004,9 @@ async function tick(page, dateKey, key) {
     assert.strictEqual(docs.get('users/' + jmUid).dueNotify, false, '끄면 users.dueNotify=false');
     await jp.click('[data-act="pref-due"]'); await jp.waitForTimeout(150);
     assert.strictEqual(docs.get('users/' + jmUid).dueNotify, true, '다시 켬');
+    await jp.click('[data-act="pref-pro"]'); await jp.waitForTimeout(150);
+    assert.strictEqual(docs.get('users/' + jmUid).proNotify, false, '끄면 users.proNotify=false');
+    await jp.click('[data-act="pref-pro"]'); await jp.waitForTimeout(150);
   }
   await jp.click('[data-act="push-test"]');
   await jp.waitForTimeout(200);

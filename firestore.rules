@@ -387,7 +387,7 @@ service cloud.firestore {
       allow read: if isMember() && request.auth.uid == uid;
       // 알림 설정과 색은 따로 저장된다 (어느 한쪽만 있는 문서도 된다)
       allow create, update: if isMember() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['notify', 'tz', 'colors', 'weekly', 'todoNotify', 'missNotify', 'dueNotify', 'mapNudge', 'routineView', 'reviewMonthView', 'recap', 'qRemind', 'qPartner', 'eatDrawN', 'eatDrawWho', 'eatSeenAt', 'focusMode', 'focusStart', 'focusCall', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['notify', 'tz', 'colors', 'weekly', 'todoNotify', 'missNotify', 'dueNotify', 'proNotify', 'mapNudge', 'routineView', 'reviewMonthView', 'recap', 'qRemind', 'qPartner', 'eatDrawN', 'eatDrawWho', 'eatSeenAt', 'focusMode', 'focusStart', 'focusCall', 'updatedAt'])
         && (!('focusMode' in request.resource.data) || request.resource.data.focusMode in ['loose', 'strict']) // 집중 엄격 모드 (없으면 느슨)
         && (!('focusStart' in request.resource.data) || request.resource.data.focusStart is bool) // 짝꿍이 집중을 시작하면 알림 (없으면 켬, F2)
         && (!('focusCall' in request.resource.data) || request.resource.data.focusCall is bool)   // 같이 하자 받기 (없으면 켬, F2)
@@ -397,6 +397,7 @@ service cloud.firestore {
         && (!('todoNotify' in request.resource.data) || request.resource.data.todoNotify is bool)
         && (!('missNotify' in request.resource.data) || request.resource.data.missNotify is bool)
         && (!('dueNotify' in request.resource.data) || request.resource.data.dueNotify is bool) // 아침 9시 오늘까지인 할 일 (없으면 켬, v93)
+        && (!('proNotify' in request.resource.data) || request.resource.data.proNotify is bool) // 저녁 7시 단백질 칸 (없으면 켬, v95)
         && (!('routineView' in request.resource.data) || request.resource.data.routineView in ['time', 'kind', 'manual'])
         && (!('mapNudge' in request.resource.data) || request.resource.data.mapNudge is bool)
         && (!('reviewMonthView' in request.resource.data) || request.resource.data.reviewMonthView in ['card', 'strip'])
@@ -820,6 +821,32 @@ service cloud.firestore {
       allow read: if isMember();
       allow create, update: if isMember() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['date', 'updatedAt'])
         && (request.resource.data.date == '' || (isDate(request.resource.data.date) && notFuture(request.resource.data.date))) && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 단백질 칸 (docs/gauge/protein.md): protein/{uid} 목표 · protein/{uid}/weeks/{월요일} 요일마다 칸 수 — 본인만
+    //   proteinShare/{uid} = 다 채운 날짜와 덤 여부만. 둘 다 읽고 본인만 쓴다
+    function proN(n, k) { return n.get(k, 0) is int && n.get(k, 0) >= 0 && n.get(k, 0) <= 10; }
+    match /protein/{uid} {
+      allow read: if isMember() && request.auth.uid == uid;
+      allow create, update: if isMember() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['goal', 'updatedAt'])
+        && request.resource.data.goal is int && request.resource.data.goal >= 3 && request.resource.data.goal <= 9 && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+      match /weeks/{monday} {
+        allow read: if isMember() && request.auth.uid == uid;
+        allow create, update: if isMember() && request.auth.uid == uid && isDate(monday) && isMonday(monday) && notFuture(monday)
+          && request.resource.data.keys().hasOnly(['n', 'updatedAt']) && request.resource.data.updatedAt == request.time
+          && request.resource.data.n is map && request.resource.data.n.keys().hasOnly(['0', '1', '2', '3', '4', '5', '6'])
+          && proN(request.resource.data.n, '0') && proN(request.resource.data.n, '1') && proN(request.resource.data.n, '2') && proN(request.resource.data.n, '3')
+          && proN(request.resource.data.n, '4') && proN(request.resource.data.n, '5') && proN(request.resource.data.n, '6');
+        allow delete: if false;
+      }
+    }
+    match /proteinShare/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMember() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['date', 'plus', 'updatedAt'])
+        && (request.resource.data.date == '' || (isDate(request.resource.data.date) && notFuture(request.resource.data.date)))
+        && request.resource.data.plus is bool && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
 

@@ -6,6 +6,7 @@
    - weeklyReview   : 일요일 밤 9시, 이번 주 「모두 해낸 날 · 함께 끝낸 일」을 알리고 누르면 돌아보기 탭 (v37)
    - onTodoCreated · onTodoUpdated : 함께 할 일이 생기거나 끝나면 짝꿍에게 (v38, 누르면 할 일 탭)
    - todoDueMorning : 매일 아침 9시, 기한이 오늘인 안 끝낸 할 일(내 것 + 함께)을 알림 (v93, users.dueNotify=false 면 안 보냄, 누르면 할 일 탭)
+   - proteinEvening : 매일 저녁 7시, 단백질 칸이 두 칸 이상 남았으면 본인에게 (v95, users.proNotify=false 면 안 보냄, 누르면 단짝 성장판)
    - routineClock   : 15분마다 (v41) — 루틴에 정해 둔 시각 알림(아직 안 했으면), 아침 8시 「어제 못 한 루틴」 알림
    - onPlaceWritten : 단짝 지도에 새 방문이 저장되면 만든 사람이 아닌 쪽에게 「별점을 남겨 주세요」 (v54, 누르면 그 지역 시트)
    - monthlyRecap   : 매달 1일 03:00 지난달 결산(1월 1일엔 작년 한 해도) → recaps/{key} (docs/recap)
@@ -39,6 +40,7 @@ const OPEN_URL = APP_URL + '?tab=routine'; // 알림을 누르면 루틴 탭으�
 const LOOK_URL = APP_URL + '?tab=all&open=look&view=week'; // 일요일 돌아보기 알림 → 전체 탭 위 돌아보기 「주」 (FT1 — 예전 ?tab=look 도 앱이 받음)
 const FOCUS_URL = APP_URL + '?tab=focus';   // 집중 알림은 집중 탭으로 (F2)
 const TODO_URL = APP_URL + '?tab=todo';    // 함께 할 일 알림은 할 일 탭으로
+const GAUGE_URL = APP_URL + '?tab=all&open=gauge'; // 단백질 칸 알림은 단짝 성장판으로
 const ICON = APP_URL + 'icons/icon-192.png';
 const REGIONS = require('./regions.json'); // 시군구코드 → 「서울 종로구」 (data/kr-map.json 에서 만든 표)
 
@@ -189,6 +191,25 @@ exports.todoDueMorning = onSchedule({ schedule: '0 9 * * *', timeZone: 'Asia/Seo
       await sendTo(m.id, msg, 'due', `due-${dateKey}`, TODO_URL);
     } catch (e) {
       logger.error('오늘까지인 할 일 알림 실패', { uid: m.id, err: String(e) });
+    }
+  }
+});
+
+// 단백질 칸 (v95): 매일 저녁 7시, 두 칸 이상 남은 사람에게만. 짝꿍에게는 보내지 않는다
+exports.proteinEvening = onSchedule({ schedule: '0 19 * * *', timeZone: 'Asia/Seoul' }, async () => {
+  const { dateKey } = N.kstParts(new Date());
+  const { monday, t } = N.weekOf(dateKey);
+  for (const p of (await db.collection('protein').get()).docs) {
+    try {
+      const pf = await prefsFor(p.id);
+      if (!pf.pro) continue;
+      const [now, last] = await Promise.all([monday, N.addDays(monday, -7)].map((w) => db.doc(`protein/${p.id}/weeks/${w}`).get()));
+      const n = (now.exists && now.data().n && now.data().n[t]) || 0;
+      const msg = N.proteinMessage({ goal: p.data().goal, n, used: now.exists || last.exists, hide: pf.hide });
+      if (!msg || !(await once(`protein_${p.id}_${dateKey}`))) continue;
+      await sendTo(p.id, msg, 'protein', `protein-${dateKey}`, GAUGE_URL);
+    } catch (e) {
+      logger.error('단백질 알림 실패', { uid: p.id, err: String(e) });
     }
   }
 });

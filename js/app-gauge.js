@@ -11,11 +11,13 @@
     var st, unsub = [];
     function reset() {
       st = { started: false, partner: null, open: false, view: 'home', who: 'me', logs: null, set: undefined, share: undefined, theirs: undefined, off: false,
-        form: null, setup: null, modes: null, withdraw: false, shown: PAGE };
+        form: null, setup: null, modes: null, withdraw: false, shown: PAGE, fromPlan: false };
     }
     reset();
     // 운동 계획 (js/app-workout.js): 홈 위 카드와 그 화면. 규칙 배포 전이면 카드가 안 나온다
-    var wk = RT.appWorkout ? RT.appWorkout.create(host, { groupsFor: G.groupsFor, hasTape: function () { return conf().groups.indexOf('tape') >= 0; } }) : null;
+    var wk = RT.appWorkout ? RT.appWorkout.create(host, { groupsFor: G.groupsFor, hasTape: function () { return conf().groups.indexOf('tape') >= 0; }, inbody: inbodyModel, protein: function () { return pr ? pr.cardHtml('me', true) : ''; } }) : null;
+    // 단백질 칸 (js/app-protein.js): 둘 다 쓴다
+    var pr = RT.appProtein && RT.protein ? RT.appProtein.create(host, { trained: function () { return !!wk && wk.trained(); } }) : null;
     function S() { return host.store(); }
     function me() { return host.me(); }
     function render(f) { host.render(f); }
@@ -30,6 +32,7 @@
 
     function tick() {
       if (wk) wk.tick();
+      if (pr) pr.tick();
       if (!S() || !me() || !S().watchGaugeLogs) return;
       if (!st.started) {
         st.started = true;
@@ -40,7 +43,7 @@
       var p = host.partner();
       if (p && !st.partner) { st.partner = p; unsub.push(S().watchGaugeShare(p, function (d) { st.theirs = d; render(); }, function () { st.theirs = null; render(); })); }
     }
-    function stop() { unsub.forEach(function (f) { try { f(); } catch (e) {} }); unsub = []; if (wk) wk.stop(); reset(); }
+    function stop() { unsub.forEach(function (f) { try { f(); } catch (e) {} }); unsub = []; if (wk) wk.stop(); if (pr) pr.stop(); reset(); }
     function ready() { return st.logs !== null && st.set !== undefined && st.share !== undefined; }
 
     function theirItems() {
@@ -92,6 +95,17 @@
       return { goal: c.goal, charts: charts(), hasToday: !!logOf(today), rows: rows, more: all.length > st.shown,
         days: all.slice(0, st.shown).map(function (l) { return { date: l.date, what: G.GROUPS.filter(function (g) { return G.METRICS.some(function (m) { return m.group === g.id && G.valueOf(l, m.k) !== null; }); }).map(function (g) { return g.name; }).join(' · ') }; }) };
     }
+    /** 위에 얹는 카드들: 운동 계획 · 단백질 */
+    function cards(who) { return (wk ? wk.cardHtml(who) : '') + (pr ? pr.cardHtml(who) : ''); }
+    /** 운동 계획의 「운동」 탭 아래 인바디 칸. 인바디가 맞지 않는 사람은 null */
+    function inbodyModel() {
+      if (st.off || !ready() || myGroups().indexOf('inbody') < 0) return null;
+      var date = '', rows = G.METRICS.filter(function (m) { return m.group === 'inbody'; }).map(function (m) {
+        var list = G.series(logs(), m.k), p = list[list.length - 1]; if (p && p.date > date) date = p.date;
+        return { name: m.name, val: p ? G.num(m.k, p.x) : '—', ds: p && list.length > 1 ? G.lastText(m.k, G.change(m, list, p.date).last) : '' };
+      });
+      return { date: date, rows: rows };
+    }
     function theirsModel() {
       var its = theirItems(), unit = conf().unit;
       return { pname: host.nameOf(host.partner()), goal: (st.theirs && st.theirs.goal) || '', rows: G.METRICS.filter(function (m) { return its[m.k]; }).map(function (m) {
@@ -101,9 +115,9 @@
     function formModel() {
       var f = st.form, c = conf(), prev = logs().filter(function (l) { return l.date < f.date; });
       function last(k) { var s = G.series(prev, k), p = s[s.length - 1]; return p ? '지난번 ' + (k === 'shot' ? G.shotText(p.made, p.tries) : G.num(k, p.x, f.unit)) : ''; }
-      function group(id) { return c.groups.indexOf(id) < 0 ? null : G.METRICS.filter(function (m) { return m.group === id; }).map(function (m) { return { k: m.k, name: m.name, unit: m.unit, last: last(m.k), v: f.v[m.k] || '', err: f.errors[m.k] }; }); }
-      return { date: f.date, today: todayKey(), edit: !!logOf(f.date), unit: f.unit, tape: group('tape'), inbody: group('inbody'), confirm: f.confirm,
-        shot: c.groups.indexOf('shot') < 0 ? null : { tries: f.v.tries, made: f.v.made, last: last('shot'), errTries: f.errors.tries, errMade: f.errors.made } };
+      function group(id) { return (f.only ? f.only !== id : c.groups.indexOf(id) < 0) ? null : G.METRICS.filter(function (m) { return m.group === id; }).map(function (m) { return { k: m.k, name: m.name, unit: m.unit, last: last(m.k), v: f.v[m.k] || '', err: f.errors[m.k] }; }); }
+      return { date: f.date, today: todayKey(), edit: !f.only && !!logOf(f.date), unit: f.unit, tape: group('tape'), inbody: group('inbody'), confirm: f.confirm,
+        shot: f.only || c.groups.indexOf('shot') < 0 ? null : { tries: f.v.tries, made: f.v.made, last: last('shot'), errTries: f.errors.tries, errMade: f.errors.made } };
     }
     function shareModel() {
       var its = items(), pname = host.nameOf(host.partner()), hasOld = false;
@@ -120,21 +134,21 @@
       if (st.view === 'form' && st.form) return V.form(formModel());
       if (st.view === 'share' && st.modes) return V.share(shareModel());
       if (st.view === 'setup' || (!st.off && ready() && st.who === 'me' && !conf().groups.length)) return V.setup(setupModel());
-      return V.home({ plan: wk ? wk.cardHtml(st.who) : '', who: st.who, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), off: st.off, loading: st.who === 'me' ? !ready() : st.theirs === undefined, mine: ready() ? mineModel() : null, theirs: theirsModel() });
+      return V.home({ plan: cards(st.who), who: st.who, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), off: st.off, loading: st.who === 'me' ? !ready() : st.theirs === undefined, mine: ready() ? mineModel() : null, theirs: theirsModel() });
     }
     function setupModel() {
       if (!st.setup) { var c = conf(); st.setup = { goal: c.goal, groups: c.groups.slice() }; }
-      return { plan: wk ? wk.cardHtml('me') : '', first: !conf().groups.length, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), goal: st.setup.goal, groups: G.GROUPS.filter(function (g) { return myGroups().indexOf(g.id) >= 0; }).map(function (g) { return { id: g.id, name: g.name, ds: g.ds, on: st.setup.groups.indexOf(g.id) >= 0 }; }) };
+      return { plan: cards('me'), first: !conf().groups.length, meName: host.nameOf(me()), pname: host.nameOf(host.partner()), goal: st.setup.goal, groups: G.GROUPS.filter(function (g) { return myGroups().indexOf(g.id) >= 0; }).map(function (g) { return { id: g.id, name: g.name, ds: g.ds, on: st.setup.groups.indexOf(g.id) >= 0 }; }) };
     }
 
     // ── 움직임 ──
     function todayKey() { return host.todayKey(); }
     function go(view, sel) { if (wk) wk.close(); st.view = view; host.focus([sel || '.mbar__btn']); render(true); top(); }
-    function home(sel) { st.form = null; st.modes = null; st.setup = null; st.withdraw = false; go('home', sel); }
-    function open() { st.open = true; st.who = 'me'; st.shown = PAGE; tick(); home('[data-act="gg-close"]'); }
+    function home(sel) { st.form = null; st.modes = null; st.setup = null; st.withdraw = false; var plan = st.fromPlan; st.fromPlan = false; go('home', sel); if (plan && wk) wk.act('gg-p-open', null); }
+    function open() { st.open = true; st.fromPlan = false; st.who = 'me'; st.shown = PAGE; tick(); home('[data-act="gg-close"]'); }
     function close(quiet) {
       if (wk) wk.close();
-      st.open = false; st.view = 'home'; st.form = null; st.modes = null; st.setup = null; st.withdraw = false;
+      st.open = false; st.fromPlan = false; st.view = 'home'; st.form = null; st.modes = null; st.setup = null; st.withdraw = false;
       if (quiet) return;
       host.focus(['[data-act="gg-open"]']); render(true); top();
     }
@@ -155,7 +169,7 @@
     function lost(e) { host.toast(e && e.code === 'permission-denied' ? '저장하지 못했어요 · 저장 규칙 배포 전이에요' : '저장하지 못했어요. 잠시 뒤 다시 해 주세요'); }
 
     function saveForm() {
-      var f = st.form, prev = logOf(f.date), r = G.read(f.v, f.unit, conf().groups, prev);
+      var f = st.form, prev = logOf(f.date), groups = conf().groups, r = G.read(f.v, f.unit, f.only ? [f.only] : groups, prev);
       f.errors = r.errors;
       var bad = Object.keys(r.errors)[0];
       if (bad) { host.focus(['#gg-' + bad]); render(true); return; }
@@ -164,9 +178,10 @@
       var log = { date: f.date, v: r.v }, next = logs().filter(function (l) { return l.date !== f.date; }).concat([log]);
       var was = { logs: st.logs, share: st.share, set: st.set };
       var its = G.reshare(next, items(), f.date, G.changedKeys(prev, log));
-      var set = f.unit !== conf().unit ? saveSet({ unit: f.unit }) : null, goal = conf().goal;
+      var add = f.only && groups.indexOf(f.only) < 0 ? groups.concat(f.only) : groups; // 운동 탭에서 처음 적으면 그 묶음을 켠다
+      var set = f.unit !== conf().unit || add !== groups ? saveSet({ unit: f.unit, groups: add }) : null, goal = conf().goal;
       st.logs = next; st.share = { goal: goal, items: its };
-      S().saveGaugeLog(me(), log, st.share, set).catch(function (e) { st.logs = was.logs; st.share = was.share; st.set = was.set; lost(e); if (st.open) { st.modes = null; st.form = f; st.view = 'form'; } render(true); });
+      S().saveGaugeLog(me(), log, st.share, set).catch(function (e) { st.logs = was.logs; st.share = was.share; st.set = was.set; lost(e); if (st.open) { if (wk) wk.close(); st.modes = null; st.form = f; st.view = 'form'; } render(true); });
       st.form = null; st.modes = conf().modes; st.withdraw = false;
       go('share');
     }
@@ -210,7 +225,7 @@
       if (wk && wk.isOpen()) return wk.input(id, value);
       if (id === 'gg-goal' && st.setup) { st.setup.goal = value; return true; }
       if (!st.form) return false;
-      if (id === 'gg-date') { if (/^\d{4}-\d\d-\d\d$/.test(value) && value !== st.form.date && value <= todayKey()) { st.form = fill(value, st.form.unit); host.focus(['#gg-date']); render(true); } return true; }
+      if (id === 'gg-date') { if (/^\d{4}-\d\d-\d\d$/.test(value) && value !== st.form.date && value <= todayKey()) { var only = st.form.only; st.form = fill(value, st.form.unit); st.form.only = only; host.focus(['#gg-date']); render(true); } return true; }
       st.form.v[id.slice(3)] = value;
       return true;
     }
@@ -218,6 +233,8 @@
       var v = btn && btn.getAttribute ? btn.getAttribute('data-v') : null;
       if (a === 'gg-open') { open(); return true; }
       if (!st.open) return false;
+      if (pr && a.indexOf('gg-r-') === 0) return pr.act(a, v);
+      if (a === 'gg-p-inbody') { if (inbodyModel()) { st.fromPlan = true; st.form = fill(todayKey(), conf().unit); st.form.only = 'inbody'; go('form'); } return true; }
       if (wk && a.indexOf('gg-p-') === 0) return wk.act(a, v);
       if (a === 'gg-close') close();
       else if (a === 'gg-back') { if (wk && wk.isOpen()) back(); else home(); }

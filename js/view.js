@@ -88,6 +88,7 @@
       '<select id="nt-remind" class="nselect"' + (off ? ' disabled' : '') + '>' + opts + '</select></div>' +
       switchRow('pref-miss', p.miss !== false, '아침에 어제 놓친 루틴 알려 주기', '어제 못 한 내 루틴이 있으면 아침 8시에 알려 줘요 · 이틀 연속은 안 놓치게', off) +
       switchRow('pref-due', p.due !== false, '오늘까지인 할 일 알림', '기한이 오늘인 할 일이 남아 있으면 아침 9시에 알려 줘요 · 함께 할 일도', off) +
+      switchRow('pref-pro', p.pro !== false, '저녁 단백질 알림', '단백질 칸을 쓰는 중이고 두 칸 이상 남았으면 저녁 7시에 알려 줘요', off) +
       switchRow('pref-todo', p.todo !== false && p.partner, '함께 할 일 알림', '짝꿍이 함께 할 일을 추가하거나 끝내면 알려 줘요' + (p.partner ? '' : ' · 짝꿍 알림을 켜야 와요'), off || !p.partner) +
       switchRow('pref-fstart', p.fstart !== false, '짝꿍 집중 시작 알림', '짝꿍이 집중을 시작하면 알려 줘요 · 누르면 집중 탭', off) +
       switchRow('pref-fcall', p.fcall !== false, '「같이 하자」 알림', '짝꿍이 「같이 하자」를 누르면 알려 줘요', off) +

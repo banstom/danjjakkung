@@ -7,8 +7,8 @@ test('한국 시간: UTC 15:10 = 다음 날 00:10', () => {
   assert.deepStrictEqual(N.kstParts(new Date('2026-10-27T12:00:00Z')), { dateKey: '2026-10-27', hhmm: '21:00' });
 });
 test('설정 기본값', () => {
-  assert.deepStrictEqual(N.prefsOf(null), { partner: true, remindAt: null, hide: false, weekly: true, todo: true, miss: true, due: true, map: true, focusStart: true, focusCall: true });
-  assert.deepStrictEqual(N.prefsOf({ notify: { partner: false, remindAt: '21:30', hide: true } }), { partner: false, remindAt: '21:30', hide: true, weekly: true, todo: true, miss: true, due: true, map: true, focusStart: true, focusCall: true });
+  assert.deepStrictEqual(N.prefsOf(null), { partner: true, remindAt: null, hide: false, weekly: true, todo: true, miss: true, due: true, pro: true, map: true, focusStart: true, focusCall: true });
+  assert.deepStrictEqual(N.prefsOf({ notify: { partner: false, remindAt: '21:30', hide: true } }), { partner: false, remindAt: '21:30', hide: true, weekly: true, todo: true, miss: true, due: true, pro: true, map: true, focusStart: true, focusCall: true });
 });
 test('짝꿍 체크 문구: 오늘 · 어제만, 숨김', () => {
   const r = { name: '스쿼트 100개' };
@@ -69,6 +69,14 @@ test('오늘까지인 할 일 (v93): 내 것 + 함께 · 안 끝낸 것만 · �
   assert.strictEqual(N.dueTodoMessage({ todos: mine }).body, '📌 오늘까지 해야 할 일이 2개 있어요 · 장보기, 책 반납');
   assert.strictEqual(N.dueTodoMessage({ todos: mine, hide: true }).body, '📌 오늘까지 해야 할 일이 2개 있어요');
   assert.strictEqual(N.prefsOf({ dueNotify: false }).due, false);
+});
+test('단백질 칸 (v95): 두 칸 이상 남고 요즘 쓰는 사람만 · 덤은 안 셈 · 숨기기 · 요일', () => {
+  const m = (goal, n, o) => { const x = N.proteinMessage(Object.assign({ goal, n, used: true }, o)); return x && x.body; };
+  assert.match(m(4, 2), /두 칸 남았어요 · 셰이크/); assert.match(m(4, 0), /네 칸 남았어요 · 먹고 안 눌렀다면/); assert.match(m(6, 4), /두 칸/);
+  for (const [g, n] of [[4, 3], [4, 4], [4, 5], [6, 5], [undefined, 0]]) assert.strictEqual(m(g, n), null);
+  assert.strictEqual(m(4, 0, { used: false }), null); assert.doesNotMatch(m(4, 1, { hide: true }), /단백질/);
+  assert.deepStrictEqual([N.weekOf('2026-12-28'), N.weekOf('2027-01-03')], [{ monday: '2026-12-28', t: 0 }, { monday: '2026-12-28', t: 6 }]);
+  assert.strictEqual(N.prefsOf({ proNotify: false }).pro, false);
 });
 test('쉬기 (v38): 쉬는 날은 하고 있는 루틴이 아니다 (저녁 알림 · 꿍)', () => {
   const r = { key: 'run', owner: 'jm', start: '2026-11-01', end: null, rest: [{ from: '2026-11-05', to: '2026-11-07' }, { from: '2026-11-20', to: null }, { from: 'x' }] };

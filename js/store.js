@@ -540,6 +540,18 @@
         if (share !== null) b.set(db.doc('workoutShare/' + uid), { date: share, updatedAt: ts() });
         return b.commit();
       },
+      // ── 단백질 칸 (docs/gauge/protein.md) ── protein/{uid} 목표 · protein/{uid}/weeks/{월요일} 요일마다 칸 수 (본인만) · proteinShare/{uid} 다 채운 날(둘 다 읽음)
+      watchProtein: function (uid, next, fail) { return db.doc('protein/' + uid).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
+      watchProteinWeek: function (uid, monday, next, fail) { return db.doc('protein/' + uid + '/weeks/' + monday).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
+      watchProteinShare: function (uid, next, fail) { return db.doc('proteinShare/' + uid).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
+      /** x = { goal, monday, t(요일 0~6), n, share: { date, plus } } — 오늘 칸만 쓴다 (다른 요일은 그대로) */
+      saveProtein: function (uid, x) {
+        var b = db.batch(), n = {}; n[x.t] = x.n;
+        b.set(db.doc('protein/' + uid), { goal: x.goal, updatedAt: ts() });
+        b.set(db.doc('protein/' + uid + '/weeks/' + x.monday), { n: n, updatedAt: ts() }, { merge: true });
+        b.set(db.doc('proteinShare/' + uid), { date: x.share.date, plus: x.share.plus, updatedAt: ts() });
+        return b.commit();
+      },
       // ── 집중 F1 (docs/focus) ── focus/{uid} 지금 상태 · focusLogs/{id} 끝낸 기록 (시각은 모두 ms 숫자)
       //  Firestore 는 배열 안 배열을 못 담아서 구간은 [{ s, e }] 로 저장하고, 앱에는 [[s, e]] 로 준다
       watchFocus: function (uid, next, fail) {

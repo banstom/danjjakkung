@@ -66,9 +66,14 @@
       return (s.t ? '<h2 class="asec">' + esc(s.t) + '</h2>' : '') + box('', s.items.map(function (x) { return x.c ? '<div class="pl-meal"><b>' + esc(x.n) + '</b><span>' + esc(x.c) + '</span></div>' : '<p class="pl-para">' + esc(x.n) + '</p>'; }).join(''));
     }).join('');
   }
+  /** 인바디: 마지막으로 잰 값과 적기 */
+  function inbody(m) {
+    return '<h2 class="asec">인바디' + (m.date ? ' · ' + Number(m.date.slice(5, 7)) + '월 ' + Number(m.date.slice(8, 10)) + '일' : '') + '</h2>' + box('', m.rows.map(plain0).join('')) + btn('ghost-btn gg-more', 'inbody', '인바디 적기');
+  }
+  function plain0(r) { return plain({ n: r.name, s: r.val, c: r.ds }); }
   function screen(m) {
-    var body = m.tab === 'food' ? notes(m.food, '아직 적은 식사가 없어요.') : m.tab === 'care' ? notes(m.care, '아직 적은 내용이 없어요.') +
-      (m.tape ? '<button type="button" class="solid-btn solid-btn--full gg-main" data-act="gg-add">둘레 기록하기</button>' : '') : m.mine ? (m.loading ? '<section class="card gg-empty" aria-busy="true"><p>불러오는 중…</p></section>' : work(m.work)) : read(m.read);
+    var body = m.tab === 'food' ? (m.protein || '') + notes(m.food, '아직 적은 식사가 없어요.') : m.tab === 'care' ? notes(m.care, '아직 적은 내용이 없어요.') +
+      (m.tape ? '<button type="button" class="solid-btn solid-btn--full gg-main" data-act="gg-add">둘레 기록하기</button>' : '') : m.mine ? (m.loading ? '<section class="card gg-empty" aria-busy="true"><p>불러오는 중…</p></section>' : work(m.work) + (m.inbody ? inbody(m.inbody) : '')) : read(m.read);
     return '<div class="mscreen gg">' + G.bar(m.mine ? NAME : m.owner + ' 님 ' + NAME, 'gg-back', '돌아가기') +
       '<div class="seg seg--full gg-who" role="group" aria-label="보기">' + [['work', '운동'], ['food', '식사'], ['care', '주의 · 확인']].map(function (x) { return btn('seg__btn', 'tab', x[1], x[0], ' aria-pressed="' + (m.tab === x[0]) + '"'); }).join('') + '</div>' + body +
       btn('text-btn gg-del', 'edit', '계획 고치기') + '</div>';
