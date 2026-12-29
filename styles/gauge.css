@@ -4,7 +4,15 @@
 .gg > .card { margin-top: 14px; }
 .gg > .field { margin-top: 14px; }
 .gg p { margin: 0; }
-.gg-goal { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 14px 4px 0; font-size: 15px; }
+.gg .gg-hero { padding: 20px 16px 10px; text-align: center; background: var(--tint); color: var(--tint-text); }
+.gg-hero__lab { font-size: 13px; }
+.gg .gg-hero__tx { margin: 6px 0 4px; font-size: 24px; font-weight: 700; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.gg .gg-hero__tx.is-empty { font-size: 18px; }
+.gg-hero .text-btn { min-height: 44px; color: inherit; }
+.gg-open p { margin-top: 8px; font-size: 14px; line-height: 1.55; word-break: keep-all; }
+.gg-two .solid-btn { flex: 1; }
+.gg .pl-card--read { cursor: default; }
+.pl-mini.pr-read { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .gg-lead { margin: 10px 4px 0 !important; font-size: 15px; line-height: 1.55; word-break: keep-all; }
 .gg-h { margin: 0; font-size: 16px; font-weight: 700; }
 .gg-main { margin-top: 18px; }

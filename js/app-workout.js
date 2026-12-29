@@ -61,7 +61,7 @@
     function cardHtml(who) {
       if (st.off || !st.owner || st.plan === undefined || (who === 'me') !== mine()) return '';
       if (!st.plan) return V.card({ title: V.NAME, ds: '아직 계획이 없어요', go: '계획 넣기' });
-      if (!mine()) return V.card({ title: host.nameOf(st.owner) + ' 님 ' + V.NAME, ds: doneToday() ? '오늘 운동 완료' : '', go: '운동 계획 보기' });
+      if (!mine()) return V.card({ title: host.nameOf(st.owner) + ' 님 ' + V.NAME, ds: doneToday() ? '오늘 운동 완료' : theirText(), cells: theirCells(), go: '운동 계획 보기' });
       var m = now(); if (!m) return '';
       var x = today(m), t = '오늘은 쉬는 날', ds = '';
       if (m.phase !== 'on') { t = V.NAME; ds = outText(m); }
@@ -79,6 +79,20 @@
       if (x) return V.band(x.done ? '웨이트 ' + x.l + ' 완료 ✓' : '오늘은 웨이트 ' + x.l);
       return m.missed.length ? V.band(W.missText(m)) : '';
     }
+    /** 짝꿍에게 보내는 한 주: 요일마다 '' · 'A' · 'A1'(함) · 'c' · 'c1'. 계획이 없으면 null, 아직 못 받았으면 undefined */
+    function board() {
+      if (!st.owner || !mine()) return null;
+      if (st.off || st.plan === undefined) return undefined;
+      if (!st.plan) return null;
+      var m = now(); if (!m) return undefined;
+      return m.phase === 'on' ? W.cells(m).map(function (c) { return (c.letter || (c.cardio ? 'c' : '')) + (c.done ? '1' : ''); }) : null;
+    }
+    function theirCells() {
+      var b = !mine() && opt.board ? opt.board() : null; if (!b) return null;
+      var t = W.weekOf(host.todayKey()).t;
+      return W.DAYS.map(function (n, i) { var x = String(b[i] || ''), l = x.charAt(0); return { name: n, letter: W.LETTERS.indexOf(l) >= 0 ? l : '', cardio: l === 'c', done: x.charAt(1) === '1', today: i === t }; });
+    }
+    function theirText() { var c = theirCells(); if (!c) return ''; var n = c.filter(function (x) { return x.letter && x.done; }).length; return n ? '이번 주 웨이트 ' + n + '번 했어요' : ''; }
     function workModel(m) {
       var d = st.day === null ? m.t : st.day, c = W.cells(m)[d], l = c.letter, future = d > m.t, out = { cells: W.cells(m), day: d, hasCore: W.items(m.plan, 'core').length > 0, period: '계획 기간이 아니에요.' };
       if (d === m.t && m.phase === 'on' && m.missed.length && !st.ask) out.miss = { title: W.missText(m), auto: W.moveText(m), options: W.options(m, false), did: m.missed.map(function (x) { return { l: x, name: (m.missed.length > 1 ? x + '는 ' : '') + W.DAYS[m.base[x]] + '요일에 했어요' }; }) };
@@ -112,7 +126,7 @@
       var p = st.plan, WHEN = { A: '월요일', B: '수요일', C: '금요일' };
       var lists = W.letters(p).map(function (l) { return { title: WHEN[l] + ' · 웨이트 ' + l, ds: '', items: W.workItems(p, l) }; });
       [['cardio', '주말 하루 · 유산소'], ['core', W.KINDS.core]].forEach(function (x) { if (W.items(p, x[0]).length) lists.push({ title: x[1], ds: '', items: W.items(p, x[0]) }); });
-      return { doneToday: doneToday(), lists: lists };
+      return { doneToday: doneToday(), cells: theirCells(), lists: lists };
     }
     function secTitle(s) { return s.k === 'A' || s.k === 'B' || s.k === 'C' ? '웨이트 ' + s.k : W.KINDS[s.k] + (s.t ? ' · ' + s.t : ''); }
     function secOf(f) { return st.plan ? st.plan.secs.filter(function (s) { return s.k === f.k && s.t === f.t; })[0] || null : null; }
@@ -251,7 +265,7 @@
       close(); return false;
     }
 
-    return { mine: mine, tick: tick, stop: stop, isOpen: function () { return !!st.view && (st.view === 'text' || !!st.plan); }, close: close, back: back, act: act, input: input, screenHtml: screenHtml, trained: function () { return !st.off && mine() && doneToday(); }, cardHtml: cardHtml, bandHtml: bandHtml, entryText: entryText, _st: function () { return st; } };
+    return { mine: mine, board: board, tick: tick, stop: stop, isOpen: function () { return !!st.view && (st.view === 'text' || !!st.plan); }, close: close, back: back, act: act, input: input, screenHtml: screenHtml, trained: function () { return !st.off && mine() && doneToday(); }, cardHtml: cardHtml, bandHtml: bandHtml, entryText: entryText, _st: function () { return st; } };
   }
   RT.appWorkout = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);

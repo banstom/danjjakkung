@@ -766,11 +766,12 @@ service cloud.firestore {
     match /gauge/{uid} {
       allow read: if isMember() && request.auth.uid == uid;
       allow create, update: if isMember() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['goal', 'groups', 'unit', 'modes', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['goal', 'groups', 'unit', 'modes', 'open', 'updatedAt'])
+        && request.resource.data.get('open', false) is bool
         && request.resource.data.goal is string && request.resource.data.goal.size() <= 30
         && request.resource.data.groups is list && request.resource.data.groups.hasOnly(['tape', 'inbody', 'shot'])
         && request.resource.data.unit in ['in', 'cm']
-        && request.resource.data.modes is map && request.resource.data.modes.keys().hasOnly(['waist', 'hip', 'smm', 'fat', 'pbf', 'wt', 'shot'])
+        && request.resource.data.modes is map && request.resource.data.modes.keys().hasOnly(['waist', 'hip', 'smm', 'fat', 'pbf', 'wt', 'shot', 'workout', 'protein'])
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
       match /logs/{date} {
@@ -847,6 +848,16 @@ service cloud.firestore {
       allow create, update: if isMember() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['date', 'plus', 'updatedAt'])
         && (request.resource.data.date == '' || (isDate(request.resource.data.date) && notFuture(request.resource.data.date)))
         && request.resource.data.plus is bool && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 성장판 한눈 (docs/gauge/spec.md): boardShare/{uid} = 이번 주 운동 칸 · 오늘 단백질 칸. 본인이 가리지 않았을 때만 앱이 넣는다. 둘 다 읽고 본인만 쓴다
+    match /boardShare/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMember() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['day', 'w', 'p', 'updatedAt'])
+        && isDate(request.resource.data.day) && notFuture(request.resource.data.day) && request.resource.data.updatedAt == request.time
+        && (request.resource.data.w == null || (request.resource.data.w is list && request.resource.data.w.size() == 7 && request.resource.data.w.hasOnly(['', 'A', 'B', 'C', 'c', 'A1', 'B1', 'C1', 'c1'])))
+        && (request.resource.data.p == null || (request.resource.data.p is map && request.resource.data.p.keys().hasOnly(['n', 'goal']) && request.resource.data.p.n is int && request.resource.data.p.n >= 0 && request.resource.data.p.n <= 10 && request.resource.data.p.goal is int && request.resource.data.p.goal >= 3 && request.resource.data.p.goal <= 9));
       allow delete: if false;
     }
 

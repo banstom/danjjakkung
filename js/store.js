@@ -552,6 +552,9 @@
         b.set(db.doc('proteinShare/' + uid), { date: x.share.date, plus: x.share.plus, updatedAt: ts() });
         return b.commit();
       },
+      // ── 성장판 한눈 (docs/gauge/spec.md) ── boardShare/{uid} { day, w: 요일마다 한 것 7칸 | null, p: { n, goal } | null } 둘 다 읽고 본인만 씀
+      watchBoard: function (uid, next, fail) { return db.doc('boardShare/' + uid).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
+      saveBoard: function (uid, x) { return db.doc('boardShare/' + uid).set({ day: x.day, w: x.w, p: x.p, updatedAt: ts() }); },
       // ── 집중 F1 (docs/focus) ── focus/{uid} 지금 상태 · focusLogs/{id} 끝낸 기록 (시각은 모두 ms 숫자)
       //  Firestore 는 배열 안 배열을 못 담아서 구간은 [{ s, e }] 로 저장하고, 앱에는 [[s, e]] 로 준다
       watchFocus: function (uid, next, fail) {

@@ -23,24 +23,24 @@ test('GG1 변화: 처음보다 · 지난번보다, 1cm 안쪽은 거의 그대�
 
 test('GG2 변화율만 공개하면 공개 값 어디에도 원래 수치가 없다', () => {
   const it = G.shareItem(LOGS, 'waist', '2026-12-13', 'pct');
-  assert.deepEqual(it, { mode: 'pct', date: '2026-12-13', start: -2.8, last: -1.4 });
-  assert.equal(G.shareItem(LOGS, 'waist', '2026-12-13', 'val').val, 70);
+  assert.deepEqual(it, { mode: 'pct', date: '2026-12-13', start: -2.8, last: -1.4, h: [{ d: '2026-11-15', y: 0 }, { d: '2026-11-29', y: -1.4 }, { d: '2026-12-13', y: -2.8 }] });
+  assert.equal(G.shareItem(LOGS, 'waist', '2026-12-13', 'val').val, 70); assert.ok(!('h' in G.shareItem(LOGS, 'wt', '2026-12-13', 'val')));
   assert.equal(G.shareItem(LOGS, 'waist', '2026-12-13', 'no'), null);
 });
 
-test('GG3 나만으로 고르면 그 기록은 빠지고, 전에 보여 준 다른 날 기록은 남는다', () => {
-  const old = { waist: { mode: 'pct', date: '2026-11-29', start: -1.4, last: -1.4 }, hip: { mode: 'val', date: '2026-12-13', start: 1.1, last: 0, val: 93 } };
-  assert.deepEqual(G.applyModes(LOGS, old, ALLNO), { waist: old.waist });
-  assert.deepEqual(Object.keys(G.applyModes(LOGS, old, Object.assign({}, ALLNO, { wt: 'pct' }))), ['waist', 'wt']);
+test('GG3 공개 값 만들기: 가린 것은 아예 없음 · 가장 최근 기록 · 안 쓰는 묶음은 뺌 · 고치면 그대로 따라감', () => {
+  const m = G.settings({ open: true, modes: { hip: 'no', wt: 'pct' } }).modes;
+  const out = G.build(LOGS, m, ['tape', 'inbody']);
+  assert.deepEqual(Object.keys(out), ['waist', 'wt']); assert.equal(out.waist.val, 70); assert.ok(!('val' in out.wt));
+  assert.deepEqual(Object.keys(G.build(LOGS, m, ['inbody'])), ['wt']); assert.deepEqual(G.build(LOGS, ALLNO, ['tape', 'inbody']), {}); assert.deepEqual(G.build([], m, ['tape']), {});
+  assert.equal(G.build([body('2026-12-13', 69, 93, 54), LOGS[1]], m, ['tape']).waist.val, 69);
 });
-
-test('GG4 보여 준 기록을 고치거나 지우면 다시 고를 때까지 거둔다 · 다른 날은 변화만 다시 계산', () => {
-  const its = { waist: G.shareItem(LOGS, 'waist', '2026-12-13', 'val'), hip: G.shareItem(LOGS, 'hip', '2026-12-13', 'pct') };
-  const edited = [body('2026-12-13', 69, 93, 54), LOGS[1], LOGS[2]];
-  assert.deepEqual(Object.keys(G.reshare(edited, its, '2026-12-13', G.changedKeys(LOGS[0], edited[0]))), ['hip']);
-  const first = [LOGS[0], LOGS[1], body('2026-11-15', 80, 92, 54)];
-  assert.equal(G.reshare(first, its, '2026-11-15', ['waist']).waist.start, -12.5);
-  assert.deepEqual(G.reshare(LOGS.slice(1), its, '2026-12-13', G.changedKeys(LOGS[0], null)), {});
+test('GG4 설정: 받아들이기 전에는 고르지 않은 것을 안 보여 주고, 뒤에는 기본이 모두', () => {
+  const a = G.settings({ modes: { waist: 'pct' } }), b = G.settings({ open: true });
+  assert.deepEqual([a.open, a.modes.waist, a.modes.hip, a.modes.workout, a.modes.protein], [false, 'pct', 'no', 'pct', 'pct']);
+  assert.deepEqual([b.modes.waist, b.modes.shot, b.modes.workout, b.modes.protein], ['val', 'val', 'val', 'val']); assert.equal(G.settings({ open: 'x' }).open, false);
+  const o = G.openModes(a.modes); assert.deepEqual([o.waist, o.hip, o.workout], ['pct', 'val', 'val']);
+  assert.deepEqual([G.settings({ open: true, modes: { hip: 'no', workout: 'pct', protein: 'no' } }).modes.hip, G.settings({ open: true, modes: { workout: 'pct' } }).modes.workout], ['no', 'pct']);
 });
 
 test('GG5 슈팅 성공률: %p 변화 · 최근 5번 합치기 · 개수 공개', () => {
@@ -88,22 +88,23 @@ function harness(mine = '다진', other = '준민') {
   return { c, click, calls, db, toasts, setFail: (e) => { fail = e; } };
 }
 
-test('GG7 흐름: 고르기 → 적기 → 저장 직후엔 비공개 → 변화율만 공개, 저장 묶음에 수치 없음', async () => {
-  const h = harness(); h.c.tick(); h.click('gg-open');
+test('GG7 흐름: 안내를 받아들이기 전에는 비공개 → 모두 보여 주기 → 다음 기록은 바로 → 변화만 · 가리기', async () => {
+  const h = harness(), last = (n) => h.calls.filter((x) => x[0] === n).pop()[1]; h.c.tick(); h.click('gg-open');
   assert.match(h.c.screenHtml(), /기록할 것/);
   h.click('gg-group', 'tape'); h.c.input('gg-goal', '하체'); h.click('gg-setup-save');
+  assert.match(h.c.screenHtml(), /gg-hero[\s\S]*하체[\s\S]*이제 서로의 성장판/); assert.equal(last('share').set.open, false);
   h.db.logs([{ date: '2026-12-13', v: { waist: 71.12, hip: 92 } }]);
-  h.click('gg-add'); h.c.input('gg-waist', '27.3'); h.c.input('gg-hip', '37'); h.click('gg-save');
-  const saved = h.calls.filter((x) => x[0] === 'log')[0][1];
-  assert.deepEqual(saved.share.items, {}, '저장만으로는 아무것도 공개되지 않음');
-  assert.match(h.c.screenHtml(), /공개 정하기/);
-  h.click('gg-mode', 'waist:pct'); h.click('gg-share-save');
-  const sh = h.calls.filter((x) => x[0] === 'share').pop()[1];
-  assert.deepEqual(sh.share.items, { waist: { mode: 'pct', date: '2026-12-27', start: -2.5, last: -2.5 } });
-  assert.equal(sh.set.modes.waist, 'pct');
-  assert.ok(!JSON.stringify(sh.share).includes('27.3') && !JSON.stringify(sh.share).includes('69.3'));
-  assert.match(h.c.screenHtml(), /변화율 공개/);
-  // 짝꿍 기록은 구독하지 않는다
+  h.click('gg-add'); assert.match(h.c.screenHtml(), /아직 나만/); h.c.input('gg-waist', '27.3'); h.c.input('gg-hip', '37'); h.click('gg-save');
+  assert.deepEqual(last('log').share.items, {}, '받아들이기 전에는 아무것도 공개되지 않음'); assert.match(h.c.screenHtml(), /가림/);
+  h.click('gg-open-all'); let sh = last('share'); assert.equal(sh.set.open, true); assert.deepEqual(Object.keys(sh.share.items), ['waist', 'hip']); assert.equal(sh.share.items.waist.val, 69.3);
+  assert.doesNotMatch(h.c.screenHtml(), /이제 서로의/); assert.match(h.c.screenHtml(), /같이 봐요/);
+  h.click('gg-share'); h.click('gg-mode', 'waist:pct'); h.click('gg-mode', 'hip:no'); h.click('gg-share-save'); sh = last('share');
+  assert.deepEqual(sh.share.items, { waist: { mode: 'pct', date: '2026-12-27', start: -2.5, last: -2.5, h: [{ d: '2026-12-13', y: 0 }, { d: '2026-12-27', y: -2.5 }] } });
+  assert.ok(!/27\.3|69\.3|71\.1/.test(JSON.stringify(sh.share)));
+  h.click('gg-add'); assert.match(h.c.screenHtml(), /준민 님에게도 보여요/); h.c.input('gg-waist', '27'); h.click('gg-save');
+  assert.deepEqual(Object.keys(last('log').share.items), ['waist'], '가린 것은 다음 기록에도 가려짐'); assert.ok(!('val' in last('log').share.items.waist));
+  h.click('gg-edit', '2026-12-27'); h.click('gg-del'); h.click('gg-del-yes'); assert.equal(last('del').share.items.waist.date, '2026-12-13');
+  h.click('gg-share'); h.click('gg-private'); h.click('gg-share-save'); assert.deepEqual(last('share').share.items, {}); assert.equal(last('share').set.modes.protein, 'pct');
   assert.deepEqual(h.calls.filter((x) => x[0] === 'watchLogs').map((x) => x[1]), ['a']);
 });
 
@@ -131,7 +132,7 @@ test('GG10 색은 토큰만 · 파일이 index · 서비스워커에 · 규칙�
   assert.doesNotMatch(read('styles/gauge.css').replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-fA-F]{3,8}\b|rgb/);
   for (const f of ['js/gauge.js', 'js/view-gauge.js', 'js/app-gauge.js', 'styles/gauge.css']) { assert.ok(read('index.html').includes(f), f); assert.ok(read('sw.js').includes(f), f); }
   assert.match(read('firestore.rules'), /match \/logs\/\{date\} \{\s*allow read, delete: if isMember\(\) && request\.auth\.uid == uid;/);
-  assert.doesNotMatch(V.home({ who: 'partner', meName: 'a', pname: 'b', theirs: { goal: '<img>', rows: [] } }), /<img>/);
+  assert.doesNotMatch(V.home({ who: 'partner', meName: 'a', pname: 'b', theirs: { goal: '<img>', rows: [], charts: [] } }), /<img>/);
 });
 
 test('GG11 사람마다 맞는 지표만: 준민은 슈팅 · 인바디, 다진은 줄자 · 인바디 · 전에 고른 다른 묶음도 안 보임', () => {

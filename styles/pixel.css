@@ -815,7 +815,10 @@
 [data-skin="pixel"]:not([data-font="plain"]) .fc-logrow__s { font-size: 15px; font-family: var(--px-font-14); }
 @media (max-width: 340px) { [data-skin="pixel"]:not([data-font="plain"]) .fc-big { font-size: 36px; font-family: var(--px-font-11); } }
 @media (max-width: 340px) { [data-skin="pixel"]:not([data-font="plain"]) .fc-time--big { font-size: 36px; font-family: var(--px-font-11); } }
-[data-skin="pixel"]:not([data-font="plain"]) .gg-goal { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-hero__lab { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg .gg-hero__tx { font-size: 24px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg .gg-hero__tx.is-empty { font-size: 15px; font-family: var(--px-font-14); }
+[data-skin="pixel"]:not([data-font="plain"]) .gg-open p { font-size: 15px; font-family: var(--px-font-14); }
 [data-skin="pixel"]:not([data-font="plain"]) .gg-lead { font-size: 15px; font-family: var(--px-font-14); }
 [data-skin="pixel"]:not([data-font="plain"]) .gg-h { font-size: 15px; font-family: var(--px-font-14); }
 [data-skin="pixel"]:not([data-font="plain"]) .gg-empty { font-size: 15px; font-family: var(--px-font-14); }

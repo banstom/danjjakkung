@@ -28,16 +28,16 @@ test('PR3 그리기: 남은 칸 · 완료 · 덤 · 운동한 날', () => {
 
 /** 두 문서를 흉내 낸 저장소로 화면 상태까지 */
 function harness(me, partner) {
-  const root = { RT: {}, scrollTo() {} }; const cb = {}, toasts = [], saved = []; let fail = null, today = '2026-12-29';
+  const root = { RT: {}, scrollTo() {} }; const cb = {}, toasts = [], saved = [], boards = []; let fail = null, today = '2026-12-29';
   for (const f of ['dates', 'gauge', 'view-gauge', 'workout', 'view-workout', 'app-workout', 'protein', 'app-protein', 'app-gauge']) new Function('window', 'globalThis', 'module', read('js/' + f + '.js'))(root, root, undefined);
   const w = (k) => (uid, a, b) => { if (typeof a === 'function') cb[k + uid] = a; else cb[k + uid] = b; return () => { delete cb[k + uid]; }; };
-  const store = { watchGaugeLogs: w('l'), watchGaugeSet: w('s'), watchGaugeShare: w('gs'), watchWorkout: w('w'), watchWorkoutWeek: w('ww'), watchWorkoutShare: w('ws'), watchProtein: w('p'), watchProteinWeek: w('pw'), watchProteinShare: w('ps'),
-    saveProtein: (u, x) => { saved.push(x); return fail ? Promise.reject(fail) : Promise.resolve(); }, saveGaugeLog: (u, log, share, set) => { saved.push({ log, share, set }); return fail ? Promise.reject(fail) : Promise.resolve(); }, saveGaugeShare: () => Promise.resolve(), saveWorkoutShare: () => Promise.resolve() };
+  const store = { watchGaugeLogs: w('l'), watchGaugeSet: w('s'), watchGaugeShare: w('gs'), watchWorkout: w('w'), watchWorkoutWeek: w('ww'), watchWorkoutShare: w('ws'), watchProtein: w('p'), watchProteinWeek: w('pw'), watchProteinShare: w('ps'), watchBoard: w('b'), saveBoard: (u, x) => { boards.push(JSON.parse(JSON.stringify(x))); cb['b' + u](boards.at(-1)); return Promise.resolve(); },
+    saveProtein: (u, x) => { saved.push(x); return fail ? Promise.reject(fail) : Promise.resolve(); }, saveGaugeLog: (u, log, share, set) => { saved.push({ log, share, set }); return fail ? Promise.reject(fail) : Promise.resolve(); }, saveGaugeShare: (u, share, set) => { saved.push({ share, set }); return Promise.resolve(); }, saveWorkoutShare: () => Promise.resolve() };
   const names = { a: me, b: partner };
   const c = root.RT.appGauge.create({ store: () => store, me: () => 'a', partner: () => 'b', nameOf: (u) => names[u], todayKey: () => today, render() {}, toast: (t) => toasts.push(t), focus() {} });
   const click = (a, v) => c.act(a, { getAttribute: () => (v === undefined ? null : v) });
-  c.tick(); cb.la([]); cb.sa({ goal: '', groups: me === '준민' ? ['shot'] : ['tape'], unit: 'in', modes: {} }); cb.gsa(null); cb.gsb(null);
-  return { c, cb, click, toasts, saved, html: () => c.screenHtml(), setFail: (e) => { fail = e; }, day: (d) => { today = d; c.tick(); } };
+  c.tick(); cb.la([]); cb.sa({ goal: '', groups: me === '준민' ? ['shot'] : ['tape'], unit: 'in', modes: {} }); cb.gsa(null); cb.gsb(null); cb.ba(null); cb.bb(null);
+  return { c, cb, click, toasts, saved, boards, html: () => c.screenHtml(), setFail: (e) => { fail = e; }, day: (d) => { today = d; c.tick(); } };
 }
 test('PR4 화면 상태: 받기 전에는 카드 없음 · 누르면 오늘 것만 저장 · 목표 바꾸기 · 실패하면 되돌림', async () => {
   const h = harness('준민', '다진'); h.click('gg-open'); assert.doesNotMatch(h.html(), /오늘 단백질/);
@@ -68,9 +68,9 @@ test('PR7 운동 탭 인바디: 마지막 값 · 적기 · 줄자는 그대로 �
   h.cb.la([{ date: '2026-12-29', v: { waist: 70 } }]); h.click('gg-p-inbody'); assert.match(h.html(), /id="gg-smm"/); assert.doesNotMatch(h.html(), /id="gg-waist"|gg-del/);
   h.c.input('gg-wt', '50'); h.c.input('gg-smm', '20.5'); h.click('gg-save');
   const s = h.saved.pop(); assert.deepEqual(s.log.v, { waist: 70, smm: 20.5, wt: 50 }); assert.deepEqual(s.set.groups, ['tape', 'inbody']); assert.deepEqual(s.share.items, {});
-  h.click('gg-back'); assert.match(h.html(), /운동 계획/); assert.match(h.html(), /12월 29일/); assert.match(h.html(), /20\.5 kg/);
+  assert.match(h.html(), /운동 계획/); assert.match(h.html(), /12월 29일/); assert.match(h.html(), /20\.5 kg/);
   h.click('gg-p-inbody'); h.c.back(); assert.match(h.html(), /운동 계획/); h.c.back(); assert.match(h.html(), /단짝 성장판/);
-  h.click('gg-p-open'); h.click('gg-p-inbody'); h.setFail({ code: 'x' }); h.c.input('gg-wt', '51'); h.click('gg-save'); h.click('gg-back'); await tick(); assert.match(h.html(), /id="gg-wt"[^>]*value="51"/);
+  h.click('gg-p-open'); h.click('gg-p-inbody'); h.setFail({ code: 'x' }); h.c.input('gg-wt', '51'); h.click('gg-save'); await tick(); assert.match(h.html(), /id="gg-wt"[^>]*value="51"/);
 });
 test('PR8 준민이 보는 다진 계획에는 인바디 · 단백질 칸이 없다', () => {
   const h = harness('준민', '다진'); h.cb.pa(null); h.cb.pwa(null); h.cb.wb(PLAN); h.cb.wsb(''); h.click('gg-open'); h.click('gg-who', 'partner'); h.click('gg-p-open');
@@ -81,10 +81,29 @@ test('PR10 준민 인바디: 버튼으로 처음 적으면 켜지고 슈팅 기�
   h.click('gg-inbody'); assert.match(h.html(), /id="gg-smm"/); assert.doesNotMatch(h.html(), /gg-made|gg-waist/);
   h.c.input('gg-smm', '33.3'); h.click('gg-save'); const s = h.saved.pop();
   assert.deepEqual(s.log.v, { smm: 33.3, made: 7, tries: 10 }); assert.deepEqual(s.set.groups, ['shot', 'inbody']); assert.deepEqual(s.share.items, {});
-  h.click('gg-back'); assert.match(h.html(), /단짝 성장판/); assert.match(h.html(), /33\.3 kg/); assert.doesNotMatch(h.html(), /data-act="gg-inbody"/);
+  assert.match(h.html(), /단짝 성장판/); assert.match(h.html(), /33\.3 kg/); assert.doesNotMatch(h.html(), /data-act="gg-inbody"/);
   h.click('gg-add'); assert.match(h.html(), /id="gg-made"/); assert.match(h.html(), /id="gg-smm"[^>]*value="33\.3"/); assert.doesNotMatch(h.html(), /gg-waist/);
 });
 test('PR9 파일이 index · 서비스워커에, 규칙은 본인만', () => {
   for (const f of ['js/protein.js', 'js/app-protein.js']) { assert.ok(read('index.html').includes(f)); assert.ok(read('sw.js').includes(f)); }
   assert.match(read('firestore.rules'), /match \/protein\/\{uid\} \{\s*allow read: if isMember\(\) && request\.auth\.uid == uid;/);
+});
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+test('PR11 한눈 문서: 받아들인 뒤에만, 모두일 때만 보내고 되풀이하지 않는다', async () => {
+  const h = harness('다진', '준민'); h.cb.pa(null); h.cb.pwa({ n: { 1: 3 } }); h.cb.wa({ from: '', to: '', secs: [{ k: 'A', t: '', items: [{ id: 'xaaa', n: '가', s: '', c: '' }] }, { k: 'B', t: '', items: [{ id: 'xbbb', n: '나', s: '', c: '' }] }] }); h.cb.wwa({ done: ['A:xaaa'] }); h.cb.wsa('');
+  h.c.tick(); await wait(560); assert.equal(h.boards.length, 0, '안내 전'); h.click('gg-open'); h.click('gg-open-all'); h.c.tick(); await wait(560);
+  assert.deepEqual(h.boards, [{ day: '2026-12-29', w: ['A1', '', 'B', '', '', '', ''], p: { n: 3, goal: 4 } }]);
+  for (let i = 0; i < 3; i++) h.c.tick(); await wait(560); assert.equal(h.boards.length, 1);
+  h.click('gg-r-tap', '4'); h.c.tick(); await wait(560); assert.equal(h.boards.at(-1).p.n, 4);
+  h.click('gg-share'); h.click('gg-mode', 'workout:pct'); h.click('gg-mode', 'protein:pct'); h.click('gg-share-save'); h.c.tick(); await wait(560); assert.deepEqual([h.boards.at(-1).w, h.boards.at(-1).p], [null, null]);
+  const n = h.boards.length; h.cb.ba({ day: '2026-12-30', w: ['A'], p: null }); h.c.tick(); await wait(560); assert.equal(h.boards.length, n, '더 뒤 날짜는 안 건드림'); h.c.stop();
+});
+test('PR12 짝꿍 성장판: 목표 · 이번 주 · 단백질 · 그림이 보기만으로 나오고, 지난 것은 오늘 것처럼 안 보인다', () => {
+  const h = harness('준민', '다진'); h.cb.pa(null); h.cb.pwa(null); h.cb.wb(PLAN); h.cb.wsb(''); h.click('gg-open'); h.click('gg-who', 'partner');
+  h.cb.gsb({ goal: '탄탄한 몸', items: { waist: { mode: 'pct', date: '2026-12-27', start: -2, last: -1, h: [{ d: '2026-12-13', y: 0 }, { d: '2026-12-27', y: -2 }] } } }); h.cb.bb({ day: '2026-12-29', w: ['A1', '', 'B', '', '', 'c', 'c'], p: { n: 3, goal: 4 } });
+  let x = h.html(); assert.match(x, /gg-hero[\s\S]*다진 님의 목표[\s\S]*탄탄한 몸[\s\S]*운동 계획/); assert.match(x, /웨이트 1번 했어요/); assert.match(x, /60g<\/b>/); assert.match(x, /처음과 비교한 둘레/); assert.doesNotMatch(x, /gg-r-tap|gg-setup|gg-share|gg-open-all/);
+  h.click('gg-p-open'); assert.match(h.html(), /이번 주/); assert.doesNotMatch(h.html(), /gg-p-check/); h.c.back();
+  h.cb.bb({ day: '2026-12-28', w: ['A1', '', 'B', '', '', '', ''], p: { n: 3, goal: 4 } }); x = h.html(); assert.match(x, /<b>0g<\/b>/); assert.match(x, /웨이트 1번/);
+  h.cb.bb({ day: '2026-12-27', w: ['A1', '', '', '', '', '', ''], p: null }); x = h.html(); assert.doesNotMatch(x, /웨이트 1번|오늘 단백질/);
+  h.cb.bb({ day: '2026-12-29', w: ['<b>', 1, null], p: { n: 99, goal: '4' } }); assert.doesNotThrow(() => h.html()); assert.doesNotMatch(h.html(), /<b><b>/);
 });

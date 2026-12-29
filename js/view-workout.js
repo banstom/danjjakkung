@@ -9,11 +9,14 @@
   function btn(cls, act, text, v, more) { return '<button type="button" class="' + cls + '" data-act="gg-p-' + act + '"' + (v === undefined || v === null ? '' : ' data-v="' + esc(v) + '"') + (more || '') + '>' + text + '</button>'; }
   function top(title, ds) { return '<div class="pl-top"><h2 class="pl-h">' + esc(title) + '</h2>' + (ds ? '<p class="pl-ds">' + esc(ds) + '</p>' : '') + '</div>'; }
 
-  /** 성장판 홈 맨 위 카드 */
-  function card(m) {
-    var mini = m.cells ? '<span class="pl-mini" aria-hidden="true">' + m.cells.map(function (c) {
+  function miniWeek(cells) {
+    return cells ? '<span class="pl-mini" aria-hidden="true">' + cells.map(function (c) {
       return '<span class="' + (c.today ? 'is-on' : '') + '">' + c.name + '<br>' + (c.done ? '✓' : c.letter ? c.letter : c.cardio ? '<i>유산소</i>' : '·') + '</span>';
     }).join('') + '</span>' : '';
+  }
+  /** 성장판 홈의 계획 카드 */
+  function card(m) {
+    var mini = miniWeek(m.cells);
     return btn('card pl-card', 'open', '<b>' + esc(m.title) + '</b>' + (m.ds ? '<span class="pl-ds">' + esc(m.ds) + '</span>' : '') + mini + '<span class="pl-go">' + esc(m.go) + ' ›</span>');
   }
   /** 앱 첫 화면 한 줄 */
@@ -56,9 +59,9 @@
     if (m.hasCore && !d.out) h += '<h2 class="asec">' + esc(W.KINDS.core) + '</h2>' + box('', d.core.map(function (x) { return row('core', x.id, x, x.on, d.future); }).join(''));
     return h;
   }
-  /** 짝꿍이 볼 때: 계획만. 무엇을 했고 못 했는지는 나오지 않는다 */
+  /** 짝꿍이 볼 때: 계획과 이번 주에 한 날 (가렸으면 계획만) */
   function read(m) {
-    return (m.doneToday ? '<p class="gg-tip">오늘 운동 완료</p>' : '') + m.lists.map(function (x) { return box(top(x.title, x.ds), x.items.map(plain).join('')); }).join('');
+    return (m.doneToday ? '<p class="gg-tip">오늘 운동 완료</p>' : '') + (m.cells ? '<section class="card pl-card pl-card--read"><b>이번 주</b>' + miniWeek(m.cells) + '</section>' : '') + m.lists.map(function (x) { return box(top(x.title, x.ds), x.items.map(plain).join('')); }).join('');
   }
   function notes(secs, empty) {
     if (!secs.length) return '<section class="card gg-empty"><p>' + esc(empty) + '</p></section>';

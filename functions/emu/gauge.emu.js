@@ -59,3 +59,11 @@ test('G5 앱이 쓰는 묶음(기록 + 공개 값 + 설정)이 통과한다', as
   b.set(doc(db, 'gauge', D), Object.assign({}, SET, { updatedAt: serverTimestamp() }));
   await assertSucceeds(b.commit());
 });
+test('G6 서로 보기 (v97): 받아들임 표시와 가릴 것 · 한눈 문서는 둘이 읽고 본인만 · 이상한 값 거부', async () => {
+  const set = (x) => setDoc(doc(as(D), 'gauge', D), Object.assign({}, SET, { updatedAt: serverTimestamp() }, x));
+  await assertSucceeds(set({ open: true, modes: { waist: 'val', workout: 'val', protein: 'pct' } })); await assertFails(set({ open: 'x' })); await assertFails(set({ modes: { nope: 'val' } }));
+  const b = (u, uid, x) => setDoc(doc(as(u), 'boardShare', uid), Object.assign({ day: DAY, w: ['A1', '', 'B', '', 'C', 'c', 'c1'], p: { n: 3, goal: 4 }, updatedAt: serverTimestamp() }, x));
+  await assertSucceeds(b(D, D)); await assertSucceeds(b(D, D, { w: null, p: null })); await assertSucceeds(getDoc(doc(as(J), 'boardShare', D))); await assertFails(getDoc(doc(as(X), 'boardShare', D)));
+  await assertFails(b(J, D)); await assertFails(b(X, D)); await assertFails(deleteDoc(doc(as(D), 'boardShare', D)));
+  for (const x of [{ day: '2099-01-01' }, { day: 'x' }, { w: ['A'] }, { w: ['Z', '', '', '', '', '', ''] }, { p: { n: 11, goal: 4 } }, { p: { n: 1, goal: 2 } }, { p: { n: 1, goal: 4, kg: 1 } }, { extra: 1 }]) await assertFails(b(D, D, x));
+});

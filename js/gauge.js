@@ -1,6 +1,6 @@
 /* 단짝 성장판 (docs/gauge/spec.md, 코드 이름 gauge) — 계산만. 화면 · 저장소와 무관한 순수 함수.
    기록 하나 = 하루: { date: 'YYYY-MM-DD', v: { waist, hip(cm), smm, fat, wt(kg), pbf(%), made, tries(개) } }
-   공개 값 하나 = { mode: 'pct' | 'val', date, start, last, val?, tries? } — start · last 는 이미 계산한 변화(숫자)라 원래 수치를 담지 않는다. */
+   공개 값 하나 = { mode: 'pct' | 'val', date, start, last, val?, tries?, h? } — start · last 는 이미 계산한 변화(숫자)라 원래 수치를 담지 않는다. */
 (function (root) {
   'use strict';
   var CM = 2.54;
@@ -20,7 +20,8 @@
     { id: 'shot', name: '슈팅 성공률', ds: '10개 찼을 때 몇 개 들어가는지' }
   ];
   var MODES = ['no', 'pct', 'val'];
-  var MAX_TRIES = 200, GOAL_MAX = 30, RECENT = 5;
+  var PLUS = ['workout', 'protein']; // 수치가 아닌 것: 'val' 모두 · 'pct' 다 한 날만
+  var MAX_TRIES = 200, GOAL_MAX = 30, RECENT = 5, HISTORY = 24;
 
   /** 그 사람에게 맞는 묶음 (둘이 쓰는 앱이라 이름으로 나눔): 다진 = 줄자 · 인바디, 준민 = 슈팅 · 인바디(v96). 한쪽 이름만 알아봐도 되고, 둘 다 모르면 셋 다 */
   function groupsFor(name, other) {
@@ -33,13 +34,21 @@
   function r1(n) { return Math.round(n * 10) / 10; }
   function isNum(n) { return typeof n === 'number' && isFinite(n); }
 
-  /** 저장된 설정 → 빈칸을 채운 설정 */
+  /** 저장된 설정 → 빈칸을 채운 설정. open = 「서로 보기」를 본인이 받아들였는지 (v97). 그 전에는 고르지 않은 것을 보여 주지 않는다 */
   function settings(d) {
     d = d || {};
-    var modes = {};
-    METRICS.forEach(function (m) { var x = d.modes && d.modes[m.k]; modes[m.k] = MODES.indexOf(x) >= 0 ? x : 'no'; });
+    var modes = {}, open = d.open === true;
+    METRICS.forEach(function (m) { var x = d.modes && d.modes[m.k]; modes[m.k] = MODES.indexOf(x) >= 0 ? x : open ? 'val' : 'no'; });
+    PLUS.forEach(function (k) { modes[k] = !open || (d.modes && d.modes[k] === 'pct') ? 'pct' : 'val'; });
     return { groups: GROUPS.map(function (g) { return g.id; }).filter(function (id) { return Array.isArray(d.groups) && d.groups.indexOf(id) >= 0; }),
-      unit: d.unit === 'cm' ? 'cm' : 'in', goal: typeof d.goal === 'string' ? d.goal : '', modes: modes };
+      unit: d.unit === 'cm' ? 'cm' : 'in', goal: typeof d.goal === 'string' ? d.goal : '', modes: modes, open: open };
+  }
+  /** 「서로 보기」를 받아들일 때의 공개 범위: 모두 보이게. 전에 「변화만」으로 고른 것은 그대로 */
+  function openModes(modes) {
+    var out = {};
+    METRICS.forEach(function (m) { out[m.k] = modes[m.k] === 'pct' ? 'pct' : 'val'; });
+    PLUS.forEach(function (k) { out[k] = 'val'; });
+    return out;
   }
   /** 기록 하나에서 지표 값 (없으면 null). 슈팅은 성공률(%) */
   function valueOf(log, k) {
@@ -69,47 +78,29 @@
   }
 
   // ── 공개 ──
+  /** 그림에 쓸 점들. 줄자는 처음과 비교한 %만(원래 수치 없음), 슈팅은 성공률 */
+  function history(k, list) {
+    return list.map(function (p) { return { d: p.date, y: k === 'shot' ? r1(p.x) : r1((p.x / list[0].x - 1) * 100) }; }).slice(-HISTORY);
+  }
   /** 기록 하나 → 공개 문서에 넣을 값. 변화율만이면 수치(val)를 넣지 않는다 */
   function shareItem(logs, k, date, mode) {
     var m = metric(k), list = series(logs, k), p = list.filter(function (x) { return x.date === date; })[0];
     if (!m || !p || (mode !== 'pct' && mode !== 'val')) return null;
     var c = change(m, list, date), it = { mode: mode, date: date, start: c.start, last: c.last };
     if (mode === 'val') { it.val = k === 'shot' ? p.made : r1(p.x); if (k === 'shot') it.tries = p.tries; }
+    if (m.group === 'tape' || (k === 'shot' && mode === 'val')) it.h = history(k, list);
     return it;
   }
-  /**
-   * 고른 공개 범위(modes) → 새 공개 값 모음. 지표마다 가장 최근 기록에만 적용한다.
-   * 「나만」이면 그 기록은 빠지고, 더 앞 기록을 이미 보여 준 게 있으면 그대로 남는다.
-   */
-  function applyModes(logs, items, modes) {
+  /** 기록 모두와 공개 범위 → 공개 값 모음. 지표마다 가장 최근 기록. 가린 지표는 아예 넣지 않는다 */
+  function build(logs, modes, groups) {
     var out = {};
     METRICS.forEach(function (m) {
-      var list = series(logs, m.k), latest = list[list.length - 1], old = (items || {})[m.k], mode = modes[m.k];
-      var it = latest ? shareItem(logs, m.k, latest.date, mode) : null;
+      if (groups.indexOf(m.group) < 0) return;
+      var list = series(logs, m.k), it = list.length ? shareItem(logs, m.k, list[list.length - 1].date, modes[m.k]) : null;
       if (it) out[m.k] = it;
-      else if (old && latest && old.date < latest.date) out[m.k] = old;
     });
     return out;
   }
-  /**
-   * 기록을 고치거나 지운 뒤 공개 값 맞추기. next = 바뀐 뒤 기록 모두, date = 바뀐 날.
-   * 바뀐 날을 보여 주고 있었으면 거둔다(새 수치는 본인이 다시 고를 때까지 비공개). 다른 날 것은 변화만 다시 계산.
-   */
-  function reshare(next, items, date, changed) {
-    var out = {};
-    Object.keys(items || {}).forEach(function (k) {
-      var it = items[k];
-      if (!metric(k) || (it.date === date && changed.indexOf(k) >= 0)) return;
-      var n = shareItem(next, k, it.date, it.mode);
-      if (n) out[k] = n;
-    });
-    return out;
-  }
-  /** 두 기록에서 값이 달라진 지표 */
-  function changedKeys(a, b) { return METRICS.map(function (m) { return m.k; }).filter(function (k) {
-    if (k === 'shot') { var x = (a && a.v) || {}, y = (b && b.v) || {}; return x.made !== y.made || x.tries !== y.tries; }
-    return valueOf(a, k) !== valueOf(b, k);
-  }); }
 
   // ── 글 ──
   function num(k, x, unit) {
@@ -166,7 +157,7 @@
   }
 
   var api = { METRICS: METRICS, GROUPS: GROUPS, MODES: MODES, GOAL_MAX: GOAL_MAX, groupsFor: groupsFor, metric: metric, settings: settings, valueOf: valueOf, series: series, change: change, recentShot: recentShot,
-    shareItem: shareItem, applyModes: applyModes, reshare: reshare, changedKeys: changedKeys, num: num, startText: startText, lastText: lastText, shotText: shotText, itemText: itemText,
+    shareItem: shareItem, history: history, build: build, openModes: openModes, num: num, startText: startText, lastText: lastText, shotText: shotText, itemText: itemText,
     toInput: toInput, convert: convert, read: read };
   root.RT = root.RT || {};
   root.RT.gauge = api;

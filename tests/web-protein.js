@@ -38,13 +38,22 @@ async function main() {
   // 계획 → 운동 탭 인바디 → 적기 → 공개 고르기 → 계획으로 · 식사 탭
   await tap(jm, '[data-act="gg-p-open"]'); await jm.fill('#gg-p-text', '[A]\n가나다 | 3 × 10\n[B]\n라마 | 3 × 10\n[식사: 두 끼]\n아점 | 밥과 채소'); await tap(jm, '[data-act="gg-p-text-save"]'); await jm.waitForTimeout(200);
   await tap(dj, '[data-act="gg-p-open"]'); await tap(dj, '[data-act="gg-p-inbody"]'); assert.strictEqual(await dj.$('#gg-waist'), null); await dj.fill('#gg-wt', '50'); await dj.fill('#gg-smm', '20.5'); await dj.fill('#gg-fat', '12'); await dj.fill('#gg-pbf', '24'); await shot(dj, 'pr-inbody-form');
-  await tap(dj, '[data-act="gg-save"]'); await dj.waitForTimeout(400); await tap(dj, '[data-act="gg-back"]'); assert.match(await dj.textContent('.gg'), /인바디 · 10월 28일/); assert.match(await dj.textContent('.gg'), /20.5 kg/); await shot(dj, 'pr-work');
+  await tap(dj, '[data-act="gg-save"]'); await dj.waitForTimeout(400); assert.match(await dj.textContent('.gg'), /인바디 · 10월 28일/); assert.match(await dj.textContent('.gg'), /20.5 kg/); await shot(dj, 'pr-work');
   assert.strictEqual(await jm.evaluate(() => /20\.5/.test(document.body.textContent)), false);
   await tap(dj, '[data-act="gg-p-tab"][data-v="food"]'); await tap(dj, '[data-act="gg-r-tap"][data-v="2"]'); assert.match(await dj.textContent('.pr-n'), /40g/); await shot(dj, 'pr-food');
   for (const w of [320, 390]) for (const p of [jm, dj]) { await p.setViewportSize({ width: w, height: 800 }); if (w === 320) { await back(p); const mb = await p.$('[aria-expanded="false"][data-act="gg-r-more"]'); if (mb) await mb.click(); } for (const th of ['soft-pastel', 'cosmic-dream', 'winter-snack']) { await theme(p, th); await fits(p, w + th); await shot(p, `pr-${th}-${w}-${p === jm ? 'jm' : 'dj'}`); } }
   // 준민: 슈팅만 고른 뒤 「인바디 적기」
   await jm.setViewportSize({ width: 390, height: 800 }); await theme(jm, 'winter-snack'); await tap(jm, '[data-act="gg-group"][data-v="shot"]'); await tap(jm, '[data-act="gg-setup-save"]'); await shot(jm, 'pr-jm-home');
-  await tap(jm, '[data-act="gg-inbody"]'); await jm.fill('#gg-smm', '33.3'); await tap(jm, '[data-act="gg-save"]'); await jm.waitForTimeout(400); await tap(jm, '[data-act="gg-back"]'); assert.match(await jm.textContent('.gg'), /33.3 kg/); await shot(jm, 'pr-jm-inbody');
+  await tap(jm, '[data-act="gg-inbody"]'); await jm.fill('#gg-smm', '33.3'); await tap(jm, '[data-act="gg-save"]'); await jm.waitForTimeout(400); assert.match(await jm.textContent('.gg'), /33.3 kg/); await shot(jm, 'pr-jm-inbody');
+  // 서로 보기 (v97): 받아들이기 전에는 안 보이고, 다진이 받아들이면 준민에게 모두 · 가리면 바로 빠진다
+  await dj.setViewportSize({ width: 390, height: 800 }); await theme(dj, 'winter-snack'); await back(dj); await shot(dj, 'op-notice'); await tap(jm, '[data-act="gg-who"][data-v="partner"]'); assert.doesNotMatch(await jm.textContent('.gg'), /20.5|단백질/);
+  await tap(dj, '[data-act="gg-setup"]'); await dj.fill('#gg-goal', '탄탄한 몸과 눈바디'); await tap(dj, '[data-act="gg-setup-save"]'); await tap(dj, '[data-act="gg-open-all"]'); await dj.waitForTimeout(1100);
+  { const t = await jm.textContent('.gg'); assert.match(t, /탄탄한 몸과 눈바디/); assert.match(t, /20.5 kg/); assert.match(t, /40g/); assert.strictEqual(docs.get('boardShare/' + accounts.get('dajin@example.com').uid).p.n, 2); }
+  await shot(jm, 'op-partner'); await shot(dj, 'op-mine'); await tap(jm, '[data-act="gg-p-open"]'); await shot(jm, 'op-partner-plan'); await fits(jm, '짝꿍 계획'); await tap(jm, '[data-act="gg-back"]');
+  await tap(dj, '[data-act="gg-share"]'); await shot(dj, 'op-hide'); await tap(dj, '[data-act="gg-mode"][data-v="smm:no"]'); await tap(dj, '[data-act="gg-mode"][data-v="protein:pct"]'); await tap(dj, '[data-act="gg-share-save"]'); await dj.waitForTimeout(1100);
+  { const t = await jm.textContent('.gg'); assert.doesNotMatch(t, /20.5|40g|가렸|가림/); assert.match(t, /50.0 kg/); }
+  await tap(jm, '[data-act="gg-who"][data-v="me"]'); await tap(jm, '[data-act="gg-open-all"]'); await jm.waitForTimeout(400); await tap(dj, '[data-act="gg-who"][data-v="partner"]'); assert.match(await dj.textContent('.gg'), /33.3 kg/);
+  for (const w of [320, 390]) for (const p of [jm, dj]) { await p.setViewportSize({ width: w, height: 800 }); for (const th of ['soft-pastel', 'winter-snack']) { await theme(p, th); await fits(p, 'op' + w + th); await shot(p, `op-${th}-${w}-${p === jm ? 'jm' : 'dj'}`); } }
   // 저녁 알림을 누르면 단짝 성장판이 바로 열린다
   await dj.goto(URL + '?tab=all&open=gauge'); await dj.waitForSelector('.pr', { timeout: 5000 }); assert.match(await dj.textContent('.gg'), /오늘 단백질/);
   assert.deepStrictEqual(errs, []);

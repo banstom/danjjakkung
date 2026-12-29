@@ -49,7 +49,15 @@
     return h + '</section>';
   }
 
-  var api = { GRAM: GRAM, MIN: MIN, MAX: MAX, goalOf: goalOf, weekOf: weekOf, week: week, tap: tap, share: share, shareText: shareText, card: card };
+  /** 짝꿍 칸: 보기만. x = { n, goal } */
+  function readCard(x) {
+    var g = isInt(x.goal, MIN, MAX) ? x.goal : 4, n = isInt(x.n, 0, MAX + 1) ? x.n : 0, h = '';
+    for (var i = 1; i <= g + (n > g ? 1 : 0); i++) h += '<span class="' + (i <= n ? 'is-on' : '') + '">' + (i <= n ? '✓' : '·') + '</span>';
+    return '<section class="card pr"><div class="pr-top"><h2 class="pl-h">오늘 단백질</h2><p class="pr-n"><b>' + n * GRAM + 'g</b> <small>/ ' + g * GRAM + 'g</small></p></div>' + (n >= g ? '<p class="pl-ds">다 채웠어요' + (n > g ? ' +1' : '') + '</p>' : '') +
+      '<span class="pl-mini pr-read" aria-hidden="true">' + h + '</span></section>';
+  }
+
+  var api = { GRAM: GRAM, MIN: MIN, MAX: MAX, goalOf: goalOf, weekOf: weekOf, week: week, tap: tap, share: share, shareText: shareText, card: card, readCard: readCard };
   root.RT = root.RT || {};
   root.RT.protein = api;
   if (NODE) module.exports = api;

@@ -37,8 +37,7 @@
   }
 
   function mine(m) {
-    var h = '<div class="gg-goal"><p>' + (m.goal ? '목표 · ' + esc(m.goal) : '목표를 정하면 여기에 보여요') + '</p><button type="button" class="text-btn" data-act="gg-setup">목표 · 지표 바꾸기</button></div>';
-    h += m.charts.map(chart).join('');
+    var h = m.charts.map(chart).join('');
     h += '<button type="button" class="solid-btn solid-btn--full gg-main" data-act="gg-add">' + (m.hasToday ? '오늘 기록 고치기' : '오늘 기록하기') + '</button>';
     if (m.addInbody) h += '<button type="button" class="ghost-btn gg-more" data-act="gg-inbody">인바디 적기</button>'; // 한 번 적으면 「오늘 기록하기」에 같이 나온다
     if (!m.rows.length) return h + '<div class="card gg-empty"><p>첫 기록을 남기면, 다음부터 얼마나 달라졌는지 보여 줘요.</p></div>';
@@ -52,11 +51,23 @@
     return h;
   }
   function theirs(m) {
-    var h = m.goal ? '<div class="gg-goal"><p>목표 · ' + esc(m.goal) + '</p></div>' : '';
+    var h = m.charts.map(chart).join('');
     if (!m.rows.length) return h + '<div class="card gg-empty"><p>' + esc(m.pname) + ' 님이 보여 준 기록이 여기에 나와요.</p></div>';
     return h + '<div class="card gg-list">' + m.rows.map(function (r) {
       return '<div class="gg-row"><div class="gg-row__tx"><p class="gg-row__top"><span>' + esc(r.name) + '</span><small>' + esc(day(r.date)) + '</small></p><p class="gg-row__main">' + esc(r.main) + '</p>' + (r.more ? '<p class="gg-row__ds">' + esc(r.more) + '</p>' : '') + '</div></div>';
     }).join('') + '</div>';
+  }
+  /** 맨 위: 목표 (v97). 내 것은 여기서 바로 바꾼다 */
+  function hero(m) {
+    var me = m.who === 'me', goal = me ? m.mine.goal : m.theirs.goal;
+    if (!me && !goal) return '';
+    return '<section class="card gg-hero"><p class="gg-hero__lab">' + (me ? '내 목표' : esc(m.pname) + ' 님의 목표') + '</p><p class="gg-hero__tx' + (goal ? '' : ' is-empty') + '">' + esc(goal || '무엇을 이루고 싶나요?') + '</p>' +
+      (me ? '<button type="button" class="text-btn" data-act="gg-setup">' + (goal ? '목표 · 지표 바꾸기' : '목표 적기') + '</button>' : '') + '</section>';
+  }
+  /** 처음 한 번: 이제 서로 보인다고 알리고 본인이 받아들인다. 그 전까지는 전에 고른 대로 */
+  function notice(m) {
+    return '<section class="card gg-confirm gg-open" role="region" aria-labelledby="gg-open-t"><h2 class="gg-h" id="gg-open-t">이제 서로의 성장판을 볼 수 있어요</h2><p>기록, 운동 체크, 단백질 칸이 ' + esc(m.pname) + ' 님에게 보이게 돼요. 전에 「나만」으로 둔 기록도 포함돼요. 가리고 싶은 것은 언제든 가릴 수 있어요.</p>' +
+      '<div class="gg-two"><button type="button" class="ghost-btn" data-act="gg-share">가릴 것 고르기</button><button type="button" class="solid-btn" data-act="gg-open-all">모두 보여 주기</button></div></section>';
   }
   function whoSeg(m) {
     return '<div class="seg seg--full gg-who" role="group" aria-label="누구 기록">' + [['me', m.meName], ['partner', m.pname]].map(function (x) {
@@ -67,14 +78,15 @@
     var body = m.off ? '<div class="card gg-empty"><p>기록을 불러오지 못했어요 · 저장 규칙 배포 전이거나 연결이 끊겼어요</p></div>'
       : m.loading ? '<div class="card gg-empty" aria-busy="true"><p>불러오는 중…</p></div>' : m.who === 'me' ? mine(m.mine) : theirs(m.theirs);
     return '<div class="mscreen gg">' + bar(NAME, 'gg-close', '전체로 돌아가기') +
-      whoSeg(m) + (m.plan || '') + body + '</div>';
+      whoSeg(m) + (m.off || m.loading ? '' : hero(m)) + (m.notice && !m.off && !m.loading ? notice(m) : '') + (m.plan || '') + body +
+      (m.who === 'me' && !m.off && !m.loading && !m.notice ? '<button type="button" class="text-btn gg-del" data-act="gg-share">' + esc(m.pname) + ' 님에게 가릴 것 정하기</button>' : '') + '</div>';
   }
 
   /** 처음 · 바꾸기: 목표와 기록할 것 */
   function setup(m) {
     return '<div class="mscreen gg">' + bar(m.first ? NAME : '목표 · 지표', m.first ? 'gg-close' : 'gg-back', m.first ? '전체로 돌아가기' : '돌아가기') +
-      (m.first ? whoSeg({ who: 'me', meName: m.meName, pname: m.pname }) + '<p class="gg-lead">어떤 운동을 했는지보다, 운동이 잘 되고 있는지를 숫자로 남기는 곳이에요. 내 목표에 맞는 것만 골라요.</p>' + (m.plan || '') : '') +
-      '<label class="field"><span class="field__label">내 목표 (' + esc(m.pname) + ' 님에게도 보여요)</span><input id="gg-goal" class="field__input" type="text" maxlength="' + G.GOAL_MAX + '" autocomplete="off" placeholder="예: 축구 더 잘하기" value="' + esc(m.goal) + '"></label>' +
+      (m.first ? whoSeg({ who: 'me', meName: m.meName, pname: m.pname }) + '<p class="gg-lead">어떤 운동을 했는지보다, 운동이 잘 되고 있는지를 숫자로 남기는 곳이에요. 내 목표에 맞는 것만 골라요.</p>' : '') +
+      '<label class="field"><span class="field__label">내 목표 (' + esc(m.pname) + ' 님에게도 보여요)</span><input id="gg-goal" class="field__input" type="text" maxlength="' + G.GOAL_MAX + '" autocomplete="off" placeholder="예: 축구 더 잘하기" value="' + esc(m.goal) + '"></label>' + (m.first ? m.plan || '' : '') +
       '<p class="field__label gg-lab">기록할 것</p><div class="gg-picks">' + m.groups.map(function (g) {
         return '<button type="button" class="card gg-pick" data-act="gg-group" data-v="' + g.id + '" aria-pressed="' + g.on + '"><span class="gg-check" aria-hidden="true">' + (g.on ? '✓' : '') + '</span><span><b>' + esc(g.name) + '</b><small>' + esc(g.ds) + '</small></span></button>';
       }).join('') + '</div>' +
@@ -97,25 +109,24 @@
     if (m.inbody) h += '<section class="card gg-sec"><h2 class="gg-h">인바디</h2><p class="gg-note">잰 날에만 적어요.</p>' + m.inbody.map(function (f) { return numField(f.k, f.name, f.last, f.v, f.unit, f.err); }).join('') + '</section>';
     if (m.shot) h += '<section class="card gg-sec"><h2 class="gg-h">슈팅 성공률</h2>' + numField('tries', '찬 개수', '', m.shot.tries, '개', m.shot.errTries, 'numeric') + numField('made', '들어간 개수', m.shot.last, m.shot.made, '개', m.shot.errMade, 'numeric') +
       '<p class="gg-note">늘 같은 자리에서 같은 발로 차야 지난번과 비교할 수 있어요.</p></section>';
-    return h + '<button type="button" class="solid-btn solid-btn--full gg-main" data-act="gg-save">저장하기</button><p class="gg-note gg-note--c">저장해도 아직 나만 볼 수 있어요. 공개는 다음 화면에서 정해요.</p>' +
+    return h + '<button type="button" class="solid-btn solid-btn--full gg-main" data-act="gg-save">저장하기</button><p class="gg-note gg-note--c">' + (m.open ? '저장하면 ' + esc(m.pname) + ' 님에게도 보여요. 가려 둔 것은 안 보여요.' : '저장해도 아직 나만 볼 수 있어요.') + '</p>' +
       (m.edit ? (m.confirm ? '<div class="card gg-confirm" role="alertdialog" aria-labelledby="gg-del-t"><p id="gg-del-t">이 날 기록을 지울까요? 되돌릴 수 없어요.</p><div class="gg-two"><button type="button" class="ghost-btn" data-act="gg-del-no">그대로 두기</button><button type="button" class="ghost-btn gg-warn" data-act="gg-del-yes">지우기</button></div></div>'
         : '<button type="button" class="text-btn text-btn--warn gg-del" data-act="gg-del">이 날 기록 지우기</button>') : '') + '</div>';
   }
 
-  /** 공개 정하기 */
+  /** 가릴 것 정하기 */
   function share(m) {
-    var L = { no: '나만', pct: '변화율', val: '수치' };
-    return '<div class="mscreen gg">' + bar('공개 정하기', 'gg-back', '돌아가기') + '<p class="gg-lead">' + esc(m.pname) + ' 님에게 보여 줄 것을 골라요. 고른 것은 다음에도 먼저 골라져 있어요.</p>' +
+    var L = { no: '가리기', pct: '변화만', val: '모두' };
+    return '<div class="mscreen gg">' + bar('가릴 것 정하기', 'gg-back', '돌아가기') + '<p class="gg-lead">' + esc(m.pname) + ' 님에게 가리고 싶은 것만 바꿔요. 다음 기록에도 그대로 이어져요.</p>' +
       '<div class="card gg-list">' + m.rows.map(function (r) {
-        return '<div class="gg-sh"><p class="gg-row__top"><span>' + esc(r.name) + ' <small>' + esc(day(r.date)) + '</small></span><b>' + esc(r.val) + '</b></p>' +
-          '<div class="seg seg--full" role="group" aria-label="' + esc(r.name + ' 공개 범위') + '">' + G.MODES.map(function (o) {
-            return '<button type="button" class="seg__btn" data-act="gg-mode" data-v="' + r.k + ':' + o + '" aria-pressed="' + (r.mode === o) + '">' + (r.k === 'shot' && o === 'val' ? '개수' : L[o]) + '</button>';
+        return '<div class="gg-sh"><p class="gg-row__top"><span>' + esc(r.name) + (r.date ? ' <small>' + esc(day(r.date)) + '</small>' : '') + '</span><b>' + esc(r.val) + '</b></p>' +
+          '<div class="seg seg--full" role="group" aria-label="' + esc(r.name + ' 공개 범위') + '">' + (r.plus ? ['pct', 'val'] : G.MODES).map(function (o) {
+            return '<button type="button" class="seg__btn" data-act="gg-mode" data-v="' + r.k + ':' + o + '" aria-pressed="' + (r.mode === o) + '">' + (r.plus && o === 'pct' ? '다 한 날만' : L[o]) + '</button>';
           }).join('') + '</div><p class="gg-row__ds">' + esc(r.preview) + '</p></div>';
       }).join('') + '</div>' +
-      (m.warnVal ? '<p class="gg-tip">수치를 한 번 보여 주면, 그 지표는 나중에 변화율만 보여 줘도 수치를 계산할 수 있어요.</p>' : '') +
+      '<p class="gg-note">가린 것은 상대 화면에서 빠지고, 가렸다는 표시도 나오지 않아요. 이미 본 수치는 기억할 수 있어요.</p>' +
       '<button type="button" class="solid-btn solid-btn--full gg-main" data-act="gg-share-save">이대로 저장하기</button>' +
-      '<button type="button" class="ghost-btn gg-more" data-act="gg-private">모두 나만 보기</button>' +
-      (m.hasOld ? '<button type="button" class="text-btn gg-del" data-act="gg-withdraw" aria-pressed="' + m.withdraw + '">' + (m.withdraw ? '전에 보여 준 기록도 거둬요 · 취소' : '전에 보여 준 기록도 거두기') + '</button>' : '') + '</div>';
+      '<button type="button" class="ghost-btn gg-more" data-act="gg-private">모두 가리기</button></div>';
   }
 
   var api = { NAME: NAME, esc: esc, bar: bar, day: day, entry: entry, home: home, setup: setup, form: form, share: share };
