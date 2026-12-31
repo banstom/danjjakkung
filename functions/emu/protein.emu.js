@@ -4,7 +4,7 @@ const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const { readFileSync } = require('node:fs');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, serverTimestamp, deleteDoc } = require('firebase/firestore');
+const { doc, getDoc, setDoc, serverTimestamp, deleteDoc, collection, getDocs } = require('firebase/firestore');
 const EMAIL = { 'u-junmin': 'a@test.dev', 'u-dajin': 'b@test.dev', 'u-stranger': 'z@test.dev' };
 const HOST = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8085').split(':');
 const J = 'u-junmin', D = 'u-dajin', X = 'u-stranger', MON = '2026-01-05';
@@ -21,6 +21,10 @@ test('PR1 앱의 진짜 저장 함수: 요일마다 따로 남고 공개 값까�
   await x(0, 4, { date: MON, plus: false }); await x(1, 2, { date: '', plus: false }); await x(1, 3, { date: '', plus: false });
   assert.deepEqual((await getDoc(doc(as(D), 'protein', D, 'weeks', MON))).data().n, { 0: 4, 1: 3 });
   assert.equal((await getDoc(doc(as(J), 'proteinShare', D))).data().date, '');
+  // 지난 기록(v98): 지난 날만 고치고 다른 요일은 그대로 · 주 목록은 본인만
+  await S.saveProteinDay(D, { monday: MON, t: 0, n: 1 }); await S.saveProteinDay(D, { monday: '2025-12-29', t: 6, n: 5 });
+  assert.deepEqual((await getDoc(doc(as(D), 'protein', D, 'weeks', MON))).data().n, { 0: 1, 1: 3 });
+  assert.equal((await getDocs(collection(as(D), 'protein', D, 'weeks'))).size, 2); await assertFails(getDocs(collection(as(J), 'protein', D, 'weeks')));
 });
 test('PR2 칸 수와 목표는 본인만, 공개 값은 둘이 읽고 본인만 쓴다', async () => {
   await assertSucceeds(put(D, 'protein/' + D, { goal: 4 })); await assertSucceeds(put(D, `protein/${D}/weeks/${MON}`, { n: { 0: 2 } })); await assertSucceeds(put(D, 'proteinShare/' + D, { date: MON, plus: true }));

@@ -151,6 +151,7 @@
       return { pname: pname, rows: rows };
     }
     function screenHtml() {
+      if (pr && pr.isOpen()) return pr.screenHtml();
       if (wk && wk.isOpen()) return wk.screenHtml();
       if (st.view === 'form' && st.form) return V.form(formModel());
       if (st.view === 'share' && st.modes) return V.share(shareModel());
@@ -164,16 +165,17 @@
 
     // ── 움직임 ──
     function todayKey() { return host.todayKey(); }
-    function go(view, sel) { if (wk) wk.close(); st.view = view; host.focus([sel || '.mbar__btn']); render(true); top(); }
+    function go(view, sel) { if (pr) pr.close(true); if (wk) wk.close(); st.view = view; host.focus([sel || '.mbar__btn']); render(true); top(); }
     function home(sel) { st.form = null; st.modes = null; st.setup = null; var plan = st.fromPlan; st.fromPlan = false; go('home', sel); if (plan && wk) wk.act('gg-p-open', null); }
     function open() { st.open = true; st.fromPlan = false; st.who = 'me'; st.shown = PAGE; tick(); home('[data-act="gg-close"]'); }
     function close(quiet) {
+      if (pr) pr.close(true);
       if (wk) wk.close();
       st.open = false; st.fromPlan = false; st.view = 'home'; st.form = null; st.modes = null; st.setup = null;
       if (quiet) return;
       host.focus(['[data-act="gg-open"]']); render(true); top();
     }
-    function back() { if (wk && wk.isOpen()) { if (!wk.back()) home('[data-act="gg-p-open"]'); } else if (st.form && st.form.confirm) { st.form.confirm = false; host.focus(['[data-act="gg-del"]']); render(true); } else if (st.view === 'home') close(); else home(); }
+    function back() { if (pr && pr.isOpen()) pr.close(); else if (wk && wk.isOpen()) { if (!wk.back()) home('[data-act="gg-p-open"]'); } else if (st.form && st.form.confirm) { st.form.confirm = false; host.focus(['[data-act="gg-del"]']); render(true); } else if (st.view === 'home') close(); else home(); }
 
     function fill(date, unit) {
       var l = logOf(date), v = {};

@@ -29,16 +29,23 @@
     if (n === goal) return '오늘 단백질을 다 채웠어요!' + (train ? ' 운동한 날은 한 칸 더 좋아요.' : '');
     return n ? NUM[goal - n] + ' 칸 남았어요. 먹을 때마다 한 칸씩 눌러요.' : '고기 손바닥만큼이 한 칸이에요. 먹고 눌러요.';
   }
-  /** m = { week, t, goal, train, more(자세히 펼침), fixed(늘 펼침) } */
-  function card(m) {
-    var g = m.goal, n = m.week[m.t], total = g + 1, cells = '';
+  function cellsHtml(n, g, act) {
+    var total = g + 1, cells = '';
     for (var i = 1; i <= total; i++) {
       var plus = i === total, on = plus ? n > g : i <= n;
-      cells += '<button type="button" class="' + (plus ? 'is-plus' : '') + '" data-act="gg-r-tap" data-v="' + i + '" aria-pressed="' + on + '"' + (plus && n < g ? ' disabled' : '') + ' aria-label="' + (plus ? '덤 한 칸' : i + '번째 칸') + ', ' + i * GRAM + 'g"><b aria-hidden="true">' + (on ? '✓' : plus ? '+1' : '') + '</b><small>' + (plus ? '덤' : i * GRAM + 'g') + '</small></button>';
+      cells += '<button type="button" class="' + (plus ? 'is-plus' : '') + '" data-act="' + act + '" data-v="' + i + '" aria-pressed="' + on + '"' + (plus && n < g ? ' disabled' : '') + ' aria-label="' + (plus ? '덤 한 칸' : i + '번째 칸') + ', ' + i * GRAM + 'g"><b aria-hidden="true">' + (on ? '✓' : plus ? '+1' : '') + '</b><small>' + (plus ? '덤' : i * GRAM + 'g') + '</small></button>';
     }
-    var h = '<section class="card pr"><div class="pr-top"><h2 class="pl-h">오늘 단백질</h2><p class="pr-n"><b>' + n * GRAM + 'g</b> <small>/ ' + g * GRAM + 'g</small></p></div><p class="pl-ds" role="status">' + esc(line(n, g, m.train)) + '</p>' +
-      '<div class="pr-cells" role="group" aria-label="단백질 칸" style="--n:' + (total <= 5 ? total : Math.ceil(total / 2)) + '">' + cells + '</div>';
-    if (!m.fixed) h += '<button type="button" class="text-btn pr-more" data-act="gg-r-more" aria-expanded="' + !!m.more + '">' + (m.more ? '접기' : '한 칸은 얼마큼? · 이번 주') + '</button>';
+    return '<div class="pr-cells" role="group" aria-label="단백질 칸" style="--n:' + (total <= 5 ? total : Math.ceil(total / 2)) + '">' + cells + '</div>';
+  }
+  function head(title, n, g, ds) {
+    return '<div class="pr-top"><h2 class="pl-h">' + esc(title) + '</h2><p class="pr-n"><b>' + n * GRAM + 'g</b> <small>/ ' + g * GRAM + 'g</small></p></div><p class="pl-ds" role="status">' + esc(ds) + '</p>';
+  }
+  /** m = { week, t, goal, train, more(자세히 펼침), fixed(늘 펼침) } */
+  function card(m) {
+    var g = m.goal, n = m.week[m.t];
+    var h = '<section class="card pr">' + head('오늘 단백질', n, g, line(n, g, m.train)) + cellsHtml(n, g, 'gg-r-tap') + '<div class="pr-links">' +
+      (m.fixed ? '' : '<button type="button" class="text-btn pr-more" data-act="gg-r-more" aria-expanded="' + !!m.more + '">' + (m.more ? '접기' : '한 칸은 얼마큼? · 이번 주') + '</button>') +
+      '<button type="button" class="text-btn pr-more" data-act="gg-r-hist">지난 기록</button></div>';
     if (m.more || m.fixed) {
       var ok = m.week.filter(function (x) { return x >= g; }).length;
       h += '<p class="pl-ds pr-week">' + (ok >= WEEK_OK ? '이번 주 ' + ok + '일 채웠어요. 성공이에요!' : '이번 주 ' + ok + '일 채웠어요. ' + WEEK_OK + '일이면 성공이에요.') + '</p>' +
@@ -49,6 +56,24 @@
     return h + '</section>';
   }
 
+  // ── 지난 기록 ──
+  function md(key) { return Number(key.slice(5, 7)) + '월 ' + Number(key.slice(8, 10)) + '일'; }
+  function addDays(key, n) { return D.toKey(D.parse(key) + n); }
+  /** 고른 날의 기록 고치기 + 주마다 7칸. m = { today, sel, goal, weeks: { 월요일: [칸 수 7개] }, shown(보일 주 수), loading } */
+  function history(m) {
+    var g = m.goal, w = weekOf(m.sel), n = (m.weeks[w.monday] || week(null))[w.t], now = weekOf(m.today).monday, h = '';
+    h += '<section class="card pr">' + head(m.sel === m.today ? '오늘' : md(m.sel) + ' ' + DAYS[w.t] + '요일', n, g, n > g ? '덤까지 챙긴 날이에요.' : n === g ? '다 채운 날이에요.' : n ? '먹은 만큼 칸을 눌러 고쳐요.' : '기록이 없어요. 먹은 만큼 눌러요.') + cellsHtml(n, g, 'gg-r-dtap') + '</section>' +
+      '<p class="gg-note">날짜를 누르면 위에서 그날 기록을 고칠 수 있어요. 숫자는 g이에요.</p>';
+    for (var i = 0; i < m.shown; i++) {
+      var mon = addDays(now, -7 * i), list = m.weeks[mon] || week(null), ok = list.filter(function (x) { return x >= g; }).length;
+      h += '<section class="card pr-wk"><div class="pr-top"><h2 class="gg-h">' + (i === 0 ? '이번 주' : i === 1 ? '지난주' : esc(md(mon)) + ' ~ ' + esc(md(addDays(mon, 6)))) + '</h2><p class="pr-n"><small>' + (ok ? ok + '일 채웠어요' : '') + '</small></p></div><div class="pr-days">' + list.map(function (x, t) {
+        var key = addDays(mon, t), later = key > m.today;
+        return '<button type="button" class="' + (x >= g ? 'is-ok' : '') + '" data-act="gg-r-day" data-v="' + key + '" aria-pressed="' + (key === m.sel) + '"' + (later ? ' disabled' : '') + ' aria-label="' + md(key) + ' ' + DAYS[t] + '요일, ' + (x ? x * GRAM + 'g' + (x >= g ? ', 다 채움' : '') : '기록 없음') + '"><small>' + DAYS[t] + '<br>' + Number(key.slice(8, 10)) + '</small><b>' + (x ? x * GRAM : '·') + '</b></button>';
+      }).join('') + '</div></section>';
+    }
+    return h + '<button type="button" class="ghost-btn gg-more" data-act="gg-r-older">더 지난 기록 보기</button>';
+  }
+
   /** 짝꿍 칸: 보기만. x = { n, goal } */
   function readCard(x) {
     var g = isInt(x.goal, MIN, MAX) ? x.goal : 4, n = isInt(x.n, 0, MAX + 1) ? x.n : 0, h = '';
@@ -57,7 +82,7 @@
       '<span class="pl-mini pr-read" aria-hidden="true">' + h + '</span></section>';
   }
 
-  var api = { GRAM: GRAM, MIN: MIN, MAX: MAX, goalOf: goalOf, weekOf: weekOf, week: week, tap: tap, share: share, shareText: shareText, card: card, readCard: readCard };
+  var api = { GRAM: GRAM, MIN: MIN, MAX: MAX, goalOf: goalOf, weekOf: weekOf, week: week, tap: tap, share: share, shareText: shareText, card: card, history: history, addDays: addDays, readCard: readCard };
   root.RT = root.RT || {};
   root.RT.protein = api;
   if (NODE) module.exports = api;

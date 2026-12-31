@@ -134,7 +134,18 @@
 .pr-cells .is-plus:disabled { cursor: default; }
 .pr-cells button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 .pr-cells button[aria-pressed="true"] :is(b, small) { color: inherit; }
-.pr-more { min-height: 44px; margin: 6px 0 -8px; }
+.pr-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 6px 0 -8px; }
+.pr-more { min-height: 44px; }
+.pr-wk { padding: 14px 12px; }
+.pr-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.pr-days button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 68px; padding: 4px 0; border: 2px solid transparent; border-radius: 10px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.pr-days small { font-size: 12px; line-height: 1.35; text-align: center; color: var(--sub); }
+.pr-days b { font-size: 14px; }
+.pr-days .is-ok { background: var(--tint); color: var(--tint-text); }
+.pr-days .is-ok small { color: inherit; }
+.pr-days button[aria-pressed="true"] { border-color: var(--text); }
+.pr-days button:disabled { opacity: .4; cursor: default; }
+.pr-days button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gg .pr-week { margin-top: 14px; }
 .pr .pl-mini { margin-top: 8px; }
 .pr-h { margin: 18px 0 2px; font-size: 15px; font-weight: 700; }

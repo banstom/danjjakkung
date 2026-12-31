@@ -139,7 +139,7 @@
 [data-skin="pixel"] .gg > .asec + .card { margin-top: 4px; }
 [data-skin="pixel"] .pl-week { gap: 2px; }
 [data-skin="pixel"] .pl-week button { margin: 2px; border-radius: 0; box-shadow: var(--px-frame-2); }
-[data-skin="pixel"] .pl-mini span { border-radius: 0; }
+[data-skin="pixel"] :is(.pl-mini span, .pr-days button) { border-radius: 0; }
 [data-skin="pixel"] .pr-cells button { margin: 2px; border-radius: 0; }
 [data-skin="pixel"] .pr-cells button:not(.is-plus) { box-shadow: var(--px-frame-2); }
 [data-skin="pixel"] .pr-cells .is-plus { border-color: var(--ol); }
@@ -861,6 +861,8 @@
 [data-skin="pixel"]:not([data-font="plain"]) .pr-n small { font-size: 12px; font-family: var(--px-font-11); }
 [data-skin="pixel"]:not([data-font="plain"]) .pr-cells b { font-size: 15px; font-family: var(--px-font-14); }
 [data-skin="pixel"]:not([data-font="plain"]) .pr-cells small { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pr-days small { font-size: 12px; font-family: var(--px-font-11); }
+[data-skin="pixel"]:not([data-font="plain"]) .pr-days b { font-size: 15px; font-family: var(--px-font-14); }
 [data-skin="pixel"]:not([data-font="plain"]) .pr-h { font-size: 15px; font-family: var(--px-font-14); }
 [data-skin="pixel"]:not([data-font="plain"]) .pr-goal { font-size: 15px; font-family: var(--px-font-14); }
 [data-skin="pixel"]:not([data-font="plain"]) .pr-goal .gg-chip { font-size: 15px; font-family: var(--px-font-14); }

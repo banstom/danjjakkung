@@ -5,8 +5,8 @@
   var RT = root.RT, P = RT.protein;
 
   function create(host, opt) {
-    var st, unsub = [], weekUnsub = null;
-    function reset() { st = { uid: null, partner: null, off: false, set: undefined, monday: null, week: null, srv: null, theirs: null, more: false }; }
+    var st, unsub = [], weekUnsub = null, histUnsub = null, WEEKS = 4;
+    function reset() { st = { uid: null, partner: null, off: false, set: undefined, monday: null, week: null, srv: null, theirs: null, more: false, hist: null }; }
     reset();
     function S() { return host.store(); }
     function me() { return host.me(); }
@@ -22,7 +22,7 @@
       st.monday = w; st.week = st.srv = null;
       weekUnsub = S().watchProteinWeek(st.uid, w, function (d) { if (st.monday !== w) return; st.week = st.srv = P.week(d); host.render(); }, fail);
     }
-    function stop() { unsub.concat(weekUnsub ? [weekUnsub] : []).forEach(function (f) { try { f(); } catch (e) {} }); unsub = []; weekUnsub = null; reset(); }
+    function stop() { unsub.concat(weekUnsub || [], histUnsub || []).forEach(function (f) { try { f(); } catch (e) {} }); unsub = []; weekUnsub = histUnsub = null; reset(); }
     function goal() { return P.goalOf(st.set, host.nameOf(me())); }
     function ready() { return !st.off && st.set !== undefined && !!st.week && st.monday === P.weekOf(host.todayKey()).monday; }
 
@@ -44,16 +44,61 @@
       });
       host.render(true);
     }
+    // ── 지난 기록: 열려 있는 동안만 주 문서 모두를 구독한다 ──
+    function top() { try { root.scrollTo(0, 0); } catch (e) {} }
+    function openHist() {
+      var today = host.todayKey();
+      st.hist = { sel: P.addDays(today, -1), shown: WEEKS, weeks: null, off: false };
+      histUnsub = S().watchProteinWeeks(st.uid, function (list) {
+        if (!st.hist) return;
+        var o = {}; list.forEach(function (x) { o[x.id] = P.week(x.d); });
+        st.hist.weeks = o; host.render();
+      }, function () { if (st.hist) { st.hist.off = true; host.render(); } });
+      host.focus(['[data-act="gg-r-back"]']); host.render(true); top();
+    }
+    function closeHist(quiet) {
+      if (histUnsub) { try { histUnsub(); } catch (e) {} } histUnsub = null;
+      if (!st.hist) return;
+      st.hist = null; if (quiet) return;
+      host.focus(['[data-act="gg-r-hist"]']); host.render(true); top();
+    }
+    function histHtml() {
+      var h = st.hist, m = h.weeks && { today: host.todayKey(), sel: h.sel, goal: goal(), shown: h.shown, weeks: h.weeks };
+      return RT.viewGauge.page('단백질 기록', 'gg-r-back', h.off ? '<div class="card gg-empty"><p>기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p></div>' : m ? P.history(m) : '<div class="card gg-empty" aria-busy="true"><p>불러오는 중…</p></div>');
+    }
+    /** 고른 날의 i 번째 칸. 오늘은 평소처럼(공개 값도 함께), 지난 날은 그날 칸만 저장 */
+    function tapDay(i) {
+      var h = st.hist, w = P.weekOf(h.sel), today = h.sel === host.todayKey();
+      if (!h.weeks) return;
+      var old = h.weeks[w.monday] || P.week(null), n = P.tap(old[w.t], i, goal()), list;
+      if (n === old[w.t] || h.sel > host.todayKey()) return;
+      list = old.slice(); list[w.t] = n; h.weeks[w.monday] = list;
+      if (today) { save(n, goal()); return; }
+      var cur = w.monday === st.monday, was = st.week;
+      if (cur) { was = st.week; st.week = st.week.slice(); st.week[w.t] = n; }
+      var mine = st.week;
+      S().saveProteinDay(st.uid, { monday: w.monday, t: w.t, n: n }).then(null, function (e) {
+        if (st.hist === h && h.weeks[w.monday] === list) h.weeks[w.monday] = old;
+        if (cur && st.week === mine) st.week = was;
+        lost(e); host.render(true);
+      });
+      host.render(true);
+    }
     function act(a, v) {
+      if (a === 'gg-r-back') { closeHist(); return true; }
       if (!ready()) return true;
       var n = st.week[P.weekOf(host.todayKey()).t], g = goal();
+      if (a === 'gg-r-hist') { openHist(); return true; }
       host.focus(['[data-act="' + a + '"]' + (v === null ? '' : '[data-v="' + v + '"]') + ':not([disabled])', '.pr button']);
       if (a === 'gg-r-more') { st.more = !st.more; host.render(true); }
+      else if (a === 'gg-r-dtap') { if (st.hist) tapDay(Number(v)); }
+      else if (a === 'gg-r-day') { if (st.hist && v <= host.todayKey()) { st.hist.sel = v; host.render(true); top(); } }
+      else if (a === 'gg-r-older') { if (st.hist) { st.hist.shown += WEEKS; host.render(true); } }
       else if (a === 'gg-r-tap') { var x = P.tap(n, Number(v), g); if (x !== n) save(x, g); }
       else if (a === 'gg-r-goal') { var to = Math.max(P.MIN, Math.min(P.MAX, g + Number(v))); if (to !== g) save(Math.min(n, to + 1), to); }
       return true;
     }
-    return { tick: tick, stop: stop, act: act, board: board, cardHtml: cardHtml, _st: function () { return st; } };
+    return { tick: tick, stop: stop, act: act, isOpen: function () { return !!st.hist; }, close: closeHist, screenHtml: histHtml, board: board, cardHtml: cardHtml, _st: function () { return st; } };
   }
   RT.appProtein = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);

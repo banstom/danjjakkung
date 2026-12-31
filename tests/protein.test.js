@@ -32,6 +32,7 @@ function harness(me, partner) {
   for (const f of ['dates', 'gauge', 'view-gauge', 'workout', 'view-workout', 'app-workout', 'protein', 'app-protein', 'app-gauge']) new Function('window', 'globalThis', 'module', read('js/' + f + '.js'))(root, root, undefined);
   const w = (k) => (uid, a, b) => { if (typeof a === 'function') cb[k + uid] = a; else cb[k + uid] = b; return () => { delete cb[k + uid]; }; };
   const store = { watchGaugeLogs: w('l'), watchGaugeSet: w('s'), watchGaugeShare: w('gs'), watchWorkout: w('w'), watchWorkoutWeek: w('ww'), watchWorkoutShare: w('ws'), watchProtein: w('p'), watchProteinWeek: w('pw'), watchProteinShare: w('ps'), watchBoard: w('b'), saveBoard: (u, x) => { boards.push(JSON.parse(JSON.stringify(x))); cb['b' + u](boards.at(-1)); return Promise.resolve(); },
+    watchProteinWeeks: (u, next) => { cb.hist = next; return () => { cb.hist = null; }; }, saveProteinDay: (u, x) => { saved.push({ past: x }); return fail ? Promise.reject(fail) : Promise.resolve(); },
     saveProtein: (u, x) => { saved.push(x); return fail ? Promise.reject(fail) : Promise.resolve(); }, saveGaugeLog: (u, log, share, set) => { saved.push({ log, share, set }); return fail ? Promise.reject(fail) : Promise.resolve(); }, saveGaugeShare: (u, share, set) => { saved.push({ share, set }); return Promise.resolve(); }, saveWorkoutShare: () => Promise.resolve() };
   const names = { a: me, b: partner };
   const c = root.RT.appGauge.create({ store: () => store, me: () => 'a', partner: () => 'b', nameOf: (u) => names[u], todayKey: () => today, render() {}, toast: (t) => toasts.push(t), focus() {} });
@@ -106,4 +107,15 @@ test('PR12 짝꿍 성장판: 목표 · 이번 주 · 단백질 · 그림이 보�
   h.cb.bb({ day: '2026-12-28', w: ['A1', '', 'B', '', '', '', ''], p: { n: 3, goal: 4 } }); x = h.html(); assert.match(x, /<b>0g<\/b>/); assert.match(x, /웨이트 1번/);
   h.cb.bb({ day: '2026-12-27', w: ['A1', '', '', '', '', '', ''], p: null }); x = h.html(); assert.doesNotMatch(x, /웨이트 1번|오늘 단백질/);
   h.cb.bb({ day: '2026-12-29', w: ['<b>', 1, null], p: { n: 99, goal: '4' } }); assert.doesNotThrow(() => h.html()); assert.doesNotMatch(h.html(), /<b><b>/);
+});
+test('PR 지난 기록: 어제부터 열림 · 그날만 저장(공개 값 그대로) · 오늘은 평소처럼 · 앞날 막음 · 실패하면 되돌림 · 닫으면 구독 끊음', async () => {
+  const h = harness('다진', '준민'); h.cb.pa({ goal: 4 }); h.cb.pwa({ n: { 0: 2, 1: 1 } }); h.click('gg-open'); // 12/29 화요일
+  h.click('gg-r-hist'); assert.match(h.html(), /불러오는 중/); h.cb.hist([{ id: '2026-12-28', d: { n: { 0: 2, 1: 1 } } }, { id: '2026-12-21', d: { n: { 3: 4 } } }]);
+  assert.match(h.html(), /12월 28일 월요일/); assert.match(h.html(), /12월 24일 목요일, 80g, 다 채움/);
+  h.click('gg-r-dtap', '4'); assert.deepEqual(h.saved.pop(), { past: { monday: '2026-12-28', t: 0, n: 4 } }); assert.match(h.html(), /이번 주<\/h2><p class="pr-n"><small>1일/);
+  h.click('gg-r-day', '2026-12-30'); assert.match(h.html(), /12월 28일 월요일<\/h2>/);
+  h.click('gg-r-day', '2026-12-29'); h.click('gg-r-dtap', '4'); const s = h.saved.pop(); assert.equal(s.n, 4); assert.equal(s.share.date, '2026-12-29');
+  h.click('gg-r-day', '2026-12-09'); h.setFail({ code: 'unavailable' }); h.click('gg-r-dtap', '3'); assert.match(h.html(), /<b>60g/); await new Promise((r) => setTimeout(r, 0)); assert.match(h.html(), /<b>0g/); assert.match(h.toasts.pop(), /저장하지 못했어요/);
+  const n = (h.html().match(/pr-wk/g) || []).length; h.click('gg-r-older'); assert.equal((h.html().match(/pr-wk/g) || []).length, n + 4);
+  h.c.back(); assert.match(h.html(), /오늘 단백질/); assert.equal(h.cb.hist, null);
 });

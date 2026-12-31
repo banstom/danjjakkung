@@ -129,7 +129,10 @@
       '<button type="button" class="ghost-btn gg-more" data-act="gg-private">모두 가리기</button></div>';
   }
 
-  var api = { NAME: NAME, esc: esc, bar: bar, day: day, entry: entry, home: home, setup: setup, form: form, share: share };
+  /** 제목 줄이 있는 빈 화면에 body 를 넣는다 (단백질 기록) */
+  function page(title, act, body) { return '<div class="mscreen gg">' + bar(title, act, '돌아가기') + body + '</div>'; }
+
+  var api = { page: page, NAME: NAME, esc: esc, bar: bar, day: day, entry: entry, home: home, setup: setup, form: form, share: share };
   root.RT = root.RT || {};
   root.RT.viewGauge = api;
   if (NODE) module.exports = api;

@@ -543,6 +543,10 @@
       // ── 단백질 칸 (docs/gauge/protein.md) ── protein/{uid} 목표 · protein/{uid}/weeks/{월요일} 요일마다 칸 수 (본인만) · proteinShare/{uid} 다 채운 날(둘 다 읽음)
       watchProtein: function (uid, next, fail) { return db.doc('protein/' + uid).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
       watchProteinWeek: function (uid, monday, next, fail) { return db.doc('protein/' + uid + '/weeks/' + monday).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
+      /** 지난 기록 화면: 적은 주 모두 [{ id: 월요일, d }] */
+      watchProteinWeeks: function (uid, next, fail) { return db.collection('protein/' + uid + '/weeks').onSnapshot(function (q) { next(q.docs.map(function (doc) { return { id: doc.id, d: doc.data() }; })); }, fail); },
+      /** 지난 날 한 칸 고치기 — 그 요일만 쓴다. 공개 값은 오늘 것이라 건드리지 않는다 */
+      saveProteinDay: function (uid, x) { var n = {}; n[x.t] = x.n; return db.doc('protein/' + uid + '/weeks/' + x.monday).set({ n: n, updatedAt: ts() }, { merge: true }); },
       watchProteinShare: function (uid, next, fail) { return db.doc('proteinShare/' + uid).onSnapshot(function (snap) { next(snap.exists ? snap.data() : null); }, fail); },
       /** x = { goal, monday, t(요일 0~6), n, share: { date, plus } } — 오늘 칸만 쓴다 (다른 요일은 그대로) */
       saveProtein: function (uid, x) {

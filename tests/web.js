@@ -129,7 +129,7 @@ const FAKE_FIREBASE = `
       return {
         set: function (v, o) { if (!allowed()) return Promise.reject(denied()); v = fv(v);
           // mergeFields: 적힌 칸만 통째로 바꾸고 나머지 칸은 그대로 (Firestore와 같게)
-          if (o && o.merge) v = Object.assign({}, local.get(p) || {}, v); // merge: 적은 칸만 덮음
+          if (o && o.merge) v = (function deep(a, b) { var r = Object.assign({}, a); Object.keys(b).forEach(function (k) { r[k] = r[k] && b[k] && typeof r[k] === 'object' && typeof b[k] === 'object' && !Array.isArray(b[k]) ? deep(r[k], b[k]) : b[k]; }); return r; })(local.get(p) || {}, v); // merge: 적은 칸만 덮음
           if (o && o.mergeFields) { var base = Object.assign({}, local.get(p) || {}); o.mergeFields.forEach(function (k) { if (k in v) base[k] = v[k]; else delete base[k]; }); v = base; }
           return window.__set(p, JSON.stringify(v), user.uid); },
         delete: function () { if (!allowed()) return Promise.reject(denied()); return window.__set(p, null, user.uid); },

@@ -35,6 +35,14 @@ async function main() {
   await tap(dj, '[data-act="gg-r-tap"][data-v="4"]'); await dj.waitForTimeout(400); assert.match(await jm.textContent('.gg'), /오늘 단백질 다 채웠어요$|오늘 단백질 다 채웠어요[^+]/); await shot(jm, 'pr-partner');
   await tap(dj, '.is-plus'); await dj.waitForTimeout(400); assert.match(await jm.textContent('.gg'), /다 채웠어요 \+1/); await shot(dj, 'pr-dj');
   await day(dj, '2026-10-28'); await day(jm, '2026-10-28'); assert.match(await dj.textContent('.pr-n'), /^0g/); assert.doesNotMatch(await jm.textContent('.gg'), /단백질/);
+  // 지난 기록: 어제(27일) 다섯 칸이 남아 있고, 고치면 그날만 바뀐다 · 지난주도 채운다 · 앞날은 못 누름
+  { const D = accounts.get('dajin@example.com').uid, wk = () => docs.get('protein/' + D + '/weeks/2026-10-26').n;
+    await tap(dj, '[data-act="gg-r-hist"]'); await dj.waitForTimeout(200); assert.match(await dj.textContent('.pr'), /10월 27일 화요일/); assert.match(await dj.textContent('.pr-n'), /100g/); await shot(dj, 'pr-hist');
+    await tap(dj, '[data-act="gg-r-dtap"][data-v="3"]'); await dj.waitForTimeout(200); assert.strictEqual(wk()[1], 3); assert.match(await dj.textContent('.pr-n'), /60g/);
+    assert.ok(await dj.$eval('[data-v="2026-10-29"]', (b) => b.disabled)); await tap(dj, '[data-act="gg-r-day"][data-v="2026-10-21"]'); await tap(dj, '[data-act="gg-r-dtap"][data-v="4"]'); await dj.waitForTimeout(200);
+    assert.strictEqual(docs.get('protein/' + D + '/weeks/2026-10-19').n[2], 4); assert.strictEqual(docs.get('proteinShare/' + D).date, '2026-10-27');
+    for (const th of ['cosmic-dream', 'winter-snack', 'soft-pastel']) for (const w of [320, 390]) { await dj.setViewportSize({ width: w, height: 800 }); await theme(dj, th); await fits(dj, '기록' + w + th); await shot(dj, `pr-hist-${th}-${w}`); }
+    await tap(dj, '[data-act="gg-r-back"]'); assert.ok(await dj.$('[data-act="gg-r-hist"]')); }
   // 계획 → 운동 탭 인바디 → 적기 → 공개 고르기 → 계획으로 · 식사 탭
   await tap(jm, '[data-act="gg-p-open"]'); await jm.fill('#gg-p-text', '[A]\n가나다 | 3 × 10\n[B]\n라마 | 3 × 10\n[식사: 두 끼]\n아점 | 밥과 채소'); await tap(jm, '[data-act="gg-p-text-save"]'); await jm.waitForTimeout(200);
   await tap(dj, '[data-act="gg-p-open"]'); await tap(dj, '[data-act="gg-p-inbody"]'); assert.strictEqual(await dj.$('#gg-waist'), null); await dj.fill('#gg-wt', '50'); await dj.fill('#gg-smm', '20.5'); await dj.fill('#gg-fat', '12'); await dj.fill('#gg-pbf', '24'); await shot(dj, 'pr-inbody-form');
